@@ -12,6 +12,12 @@ body.wilting:not([data-character=sprig], [data-character=capybara], [data-charac
 body.raging { --scale: #e0352b; --scale-dark: #8f1620; --wing: #ff8a2b; }
 .line { stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
 .brow { stroke: var(--face); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+/* Few steps a second: it never stops, so it has to be cheap. */
+.lick { animation: lick 2.4s steps(6) infinite; }
+.ember { opacity: 0; animation: ember 2s steps(16) infinite; }
+@keyframes lick { 25% { transform: skewX(1.6deg); } 50% { transform: skewX(-1.2deg); } 75% { transform: skewX(.8deg); } }
+@keyframes ember { 50% { opacity: 1; transform: translateY(-11px); } 100% { transform: translateY(-22px); } }
+@media (prefers-reduced-motion: reduce) { .lick, .ember { animation: none; } }
 .lid { fill: none; stroke: var(--face); stroke-width: 2.6; stroke-linecap: round; }
 #bubble { position: absolute; left: 12px; right: 12px; bottom: var(--lift, 196px); margin: auto; width: fit-content; max-width: 276px; min-width: 70px; padding: 9px 13px; background: var(--paper); color: var(--ink); border: 2.4px solid var(--ink); border-radius: 15px; transform: translateX(var(--shift, 0)); cursor: pointer; }
 #bubble[hidden] { display: none; }
