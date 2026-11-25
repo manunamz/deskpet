@@ -16,8 +16,8 @@ Press **option+space** and your pet opens the launcher over its head. Click to p
 | `dragon` | Cinder, a dragon | coals, basking, chin scratches, treasure | horns, with age. See below |
 | `axolotl` | Ripple, an axolotl | fresh water, worms, boops, bubbles | larva → wriggler → axolotl → lagoon elder |
 | `robot` | Rivet, a tin robot | oil, charge, polish, dancing | prototype → version 1 → version 2 → long-term support |
-| `cat` | Miso, a cat | food, sunbeams, chin scratches, yarn | kitten → young cat → cat → household deity |
-| `dog` | Biscuit, a dog | food, naps, belly rubs, fetch | puppy → young dog → dog → very good dog |
+| `cat` | Miso, a blue tortoiseshell cat | food, sunbeams, chin scratches, yarn | kitten → young cat → cat → household deity |
+| `dog` | Biscuit, a red border collie | food, naps, belly rubs, fetch | puppy → young dog → dog → very good dog |
 | `bird` | Pip, a parakeet | seeds, a covered cage, preening, singing | chick → fledgling → parakeet → songmaster |
 | `hamster` | Nugget, a hamster | sunflower seeds, a fluffed nest, cuddles, the wheel | pinkie → pup → hamster → cheek champion |
 | `rabbit` | Clover, a rabbit | greens, a quiet burrow, ear strokes, binkies | kit → bunny → rabbit → warren elder |

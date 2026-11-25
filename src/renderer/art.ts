@@ -223,7 +223,13 @@ const robot: Art = {
 const line = (fill: string, d: string) => `<path class="line" fill="${fill}" d="${d}"/>`;
 const tail = (color: string, d: string, w = 9) => `<path fill="none" stroke="var(--ink)" stroke-width="${w + 4.8}" stroke-linecap="round" d="${d}"/><path fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" d="${d}"/>`;
 
-interface Coat { fur: string; dark: string; belly: string; head: string; face: string; back?: string; earsInFront?: boolean; blush?: [number, number] }
+interface Coat { fur: string; dark: string; belly: string; head: string; face: string; back?: string; earsInFront?: boolean; blush?: [number, number];
+  /** Markings, cut to the shape they lie on. `paws` colours the feet and the ends of the arms. */
+  headMarks?: string; bodyMarks?: string; armMarks?: string; paws?: string }
+
+const marked = (id: string, fill: string, d: string, marks = '') => line(fill, d) + (marks && `<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})">${marks}</g><path class="line" fill="none" d="${d}"/>`);
+const BODY = 'M75 114c24 0 34 16 34 37 0 18-12 25-34 25s-34-7-34-25c0-21 10-37 34-37z';
+const ARM_L = 'M-6 0q-4 11-2 17 2 5 8 5t7-6q1-8-1-16-6-6-12 0z', ARM_R = 'M6 0q4 11 2 17-2 5-8 5t-7-6q-1-8 1-16 6-6 12 0z';
 
 /** The shape most furry pets share: round body, big head, stubby paws. */
 function critter(c: Coat): string {
@@ -231,18 +237,18 @@ function critter(c: Coat): string {
   const [bx, by] = c.blush ?? [46, 120];
   return `
   <g class="grab">${c.back ?? ''}</g>
-  <g id="legL">${line(c.dark, 'M52 164v12q-9 1-9 8h23v-18z')}</g>
-  <g id="legR">${line(c.dark, 'M98 164v12q9 1 9 8H84v-18z')}</g>
-  <g class="grab">${line(c.fur, 'M75 114c24 0 34 16 34 37 0 18-12 25-34 25s-34-7-34-25c0-21 10-37 34-37z')}<path fill="${c.belly}" d="M75 140c14 0 20 8 20 17s-7 15-20 15-20-6-20-15 6-17 20-17z"/></g>
+  <g id="legL">${line(c.paws ?? c.dark, 'M52 164v12q-9 1-9 8h23v-18z')}</g>
+  <g id="legR">${line(c.paws ?? c.dark, 'M98 164v12q9 1 9 8H84v-18z')}</g>
+  <g class="grab">${marked('bodyClip', c.fur, BODY, c.bodyMarks)}<path fill="${c.belly}" d="M75 140c14 0 20 8 20 17s-7 15-20 15-20-6-20-15 6-17 20-17z"/></g>
   ${c.earsInFront ? '' : plant}
-  <g class="grab core">${line(c.fur, c.head)}${c.face}
+  <g class="grab core">${marked('headClip', c.fur, c.head, c.headMarks)}${c.face}
     <ellipse id="blushL" cx="${bx}" cy="${by}" rx="5.4" ry="3.3" fill="#f2836b"/><ellipse id="blushR" cx="${150 - bx}" cy="${by}" rx="5.4" ry="3.3" fill="#f2836b"/>
   </g>
   ${c.earsInFront ? plant : ''}
   <g id="body" class="grab"></g>
   <g class="grab">
-    <g id="armL">${line(c.fur, 'M-6 0q-4 11-2 17 2 5 8 5t7-6q1-8-1-16-6-6-12 0z')}</g>
-    <g id="armR">${line(c.fur, 'M6 0q4 11 2 17-2 5-8 5t-7-6q-1-8 1-16 6-6 12 0z')}</g>
+    <g id="armL">${marked('armLClip', c.fur, ARM_L, c.armMarks)}</g>
+    <g id="armR">${marked('armRClip', c.fur, ARM_R, c.armMarks)}</g>
   </g>`;
 }
 
@@ -251,29 +257,44 @@ const FLOWERS = `<path fill="none" stroke="var(--leaf)" stroke-width="5" stroke-
 const PAWS = { legs: ['54 166', '96 166'] as [string, string], arms: ['45 146', '105 146'] as [string, string] };
 const ROUND_HEAD = 'M75 72c28 0 42 15 42 35s-16 30-42 30-42-10-42-30 14-35 42-35z';
 
+/** A dilute tortoiseshell: blue-grey, with cream brindled through it. */
+const CREAM = '#e9cba4', SMOKE = '#707d90';
+const brindle = (d: string, c = CREAM) => `<path fill="${c}" d="${d}"/>`;
+
 const cat: Art = {
   svg: critter({
-    fur: '#eda24f', dark: '#cf7f30', belly: '#fff1dc', head: ROUND_HEAD, back: tail('#eda24f', 'M104 164q34 0 28-34-2-12 8-16'),
-    face: `<path fill="none" stroke="#b9661f" stroke-width="4" stroke-linecap="round" d="M75 76v13M64 78l2 9M86 78l-2 9M36 104l8 1M114 104l-8 1"/><path fill="#fff1dc" d="M75 112c6-3 18 0 18 9s-9 13-18 13-18-4-18-13 12-12 18-9z"/><path fill="#e8798a" d="M70 113h10l-5 6z"/>${both('<path fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round" d="M48 119l-22-4M48 124l-22 3"/>')}`,
+    fur: '#919eb0', dark: '#7c899b', belly: '#b9bfca', head: ROUND_HEAD,
+    back: tail('#919eb0', 'M104 164q34 0 28-34-2-12 8-16') + `<path fill="none" stroke="${CREAM}" stroke-width="9" stroke-linecap="butt" d="M129 152q4-9 3-20"/><path fill="none" stroke="${CREAM}" stroke-width="9" stroke-linecap="round" d="M135.5 117q2-2 4.5-3"/>`,
+    headMarks: brindle('M75 70C92 68 112 78 116 98 108 94 106 102 100 98 102 110 92 106 90 98 84 104 80 96 82 90 76 92 74 82 75 70Z') + brindle('M34 106q9-3 13 5 8 2 5 10 4 9-6 12-9-6-12-14z') + brindle('M104 116q8-2 12 4l-8 14q-10-2-9-9-2-5 5-9z') + brindle('M50 78q7 1 6 8 5 5-2 8-8-2-9-8z') + brindle('M60 72q8 1 8 9-5 4-8-1z', SMOKE) + brindle('M100 84q8 2 9 9-6 3-9-3z', SMOKE),
+    bodyMarks: brindle('M96 118q16 10 14 30-6-5-10 1-5-8-1-14-7-8-3-17z') + brindle('M38 148q10-1 11 8 8 6 2 14-12-2-14-12z') + brindle('M92 166q8-4 14 0l-6 10q-10-1-8-10z', SMOKE),
+    armMarks: brindle('M-9 12q6-3 9 1 5-3 9 1v10H-9z'),
+    face: `<path fill="#dfe3ea" d="M75 112c6-3 18 0 18 9s-9 13-18 13-18-4-18-13 12-12 18-9z"/><path fill="#f3dcbd" d="M75 112c6-3 18 0 18 9s-9 13-18 13q-3-4 0-9-3-6 0-13z"/><path fill="#d88a94" d="M70 113h10l-5 6z"/>${both('<path fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round" d="M48 119l-22-4M48 124l-22 3"/>')}`,
   }),
-  stages: same(both(line('#eda24f', 'M36 104L33 60q18 4 30 18z') + '<path fill="#f7b9a8" d="M41 86l-2-16q8 3 13 8z"/>')),
+  stages: same(line('#919eb0', 'M36 104L33 60q18 4 30 18z') + `<path fill="${CREAM}" d="M34.5 62q8 2 14 6l-12 12z"/>` + line(CREAM, 'M114 104l3-44q-18 4-30 18z') + '<path fill="#919eb0" d="M100 68q8-5 15-6l-1.5 14z"/>' + both('<path fill="#e8b1a8" d="M41 86l-2-16q8 3 13 8z"/>')),
   bodies: ['', '', line('#5a8fd6', 'M92 78l-14-9v18zM92 78l14-9v18z') + '<circle class="line" cx="92" cy="78" r="4" fill="#ffd45e"/>', line('#ffd45e', 'M54 78l-3-20 12 8 12-14 12 14 12-8-3 20q-21-7-42 0z')],
   sizes: [0.74, 0.87, 1, 1], crown: 100, ...PAWS,
   eyes: [[57, 102], [93, 102]],
-  eye: EYE,
-  mouth: 123,
+  eye: EYE, mouth: 123,
 };
+
+// A red border collie: red-brown and white, with a blaze, a ruff, socks and a white-tipped plume.
+const RED = '#b05a2c', WHITE = '#fffaf0';
 
 const dog: Art = {
   svg: critter({
-    fur: '#f1dfc4', dark: '#d9bd95', belly: '#fffaf0', head: ROUND_HEAD, back: tail('#a56b3c', 'M106 160q22-4 26-28'), earsInFront: true,
-    face: '<path fill="#a56b3c" d="M96 84q18 2 17 24-8 14-22 8-12-6-9-19 3-12 14-13z"/><ellipse cx="75" cy="121" rx="22" ry="14" fill="#fffaf0"/><path class="line" fill="var(--face)" d="M67 111q8-4 16 0-1 8-8 8t-8-8z"/><path stroke="var(--face)" stroke-width="2.2" d="M75 118v7"/>',
+    fur: RED, dark: '#8a431e', belly: WHITE, head: ROUND_HEAD, earsInFront: true, paws: WHITE, blush: [42, 120],
+    back: line(RED, 'M100 168q22 4 27-14 1-12-5-22 18 4 20 20 1 24-24 28-12 1-18-4z') + line(WHITE, 'M141 146q-3-10-19-14 3 5 4 10 2 5 7 3 2 5 8 1z'),
+    headMarks: `<path fill="${WHITE}" d="M75 66c6 0 7 14 7 24 1 12 6 18 15 22 10 5 8 16 3 24H50c-5-8-7-19 3-24 9-4 14-10 15-22 0-10 1-24 7-24z"/>`,
+    bodyMarks: `<path fill="${WHITE}" d="M42 112h66q4 12-3 17l-3-2-2 10-6-3-3 12-7-4-9 10-9-10-7 4-3-12-6 3-2-10-3 2q-7-5-3-17z"/>`,
+    armMarks: `<path fill="${WHITE}" d="M-12 13l4-2 4 3 4-3 4 3 4-3 4 2v14h-24z"/>`,
+    face: '<path class="line" fill="var(--face)" d="M67 111q8-4 16 0-1 8-8 8t-8-8z"/><path stroke="var(--face)" stroke-width="2.2" d="M75 118v7"/>',
   }),
-  stages: same(both(line('#a56b3c', 'M46 78q-24-6-28 24-1 24 9 27 13 1 14-24 0-16 9-21z'))),
-  bodies: ['', '', line('#e2574c', 'M47 79q0-18 28-18t28 18z') + line('#e2574c', 'M47 79h44q20 0 24 7-38-3-68-7z'), FLOWERS],
+  // Pricked, with the tips tipped over.
+  stages: same(both(line(RED, 'M40 94Q30 72 36 58q6-6 14 2 10 8 13 18z') + line('#8a431e', 'M36 58q-13 2-17 20-1 8 5 6 11-6 20-20-2-7-8-6z'))),
+  bodies: ['', '', line('#4f86c9', 'M47 79q0-18 28-18t28 18z') + line('#4f86c9', 'M47 79h44q20 0 24 7-38-3-68-7z'), FLOWERS],
   sizes: [0.74, 0.87, 1, 1], crown: 84, ...PAWS,
-  eyes: [[58, 102], [92, 102]],
-  eye: EYE, mouth: 126, 
+  eyes: [[56, 102], [94, 102]],
+  eye: EYE, mouth: 126,
 };
 
 const bird: Art = {

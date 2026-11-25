@@ -129,7 +129,7 @@ export const CHARACTERS = {
     disconnected: 'there is nobody at the controls',
   },
   cat: {
-    name: 'Miso', species: 'cat', glyph: '🐱',
+    name: 'Miso', species: 'blue tortoiseshell cat', glyph: '🐱',
     stages: ['kitten', 'young cat', 'cat', 'household deity'],
     care: {
       water: { title: 'Feed Miso', verb: 'feed', glyph: '🐟', line: 'Acceptable. More at four.', animation: 'fish' },
@@ -143,13 +143,13 @@ export const CHARACTERS = {
     full: 'I have eaten. I will pretend I have not.',
     tired: 'No. Nap first.',
     complaints: { thirsty: 'The bowl. I can see the bottom of it.', tired: 'There is a sunbeam shortage.', lonely: 'You may pet me. Briefly.', wilting: 'I have knocked something over, in your honour.' },
-    persona: 'a cat who is aloof, regal and deadpan, and secretly very fond of your human',
+    persona: 'a blue tortoiseshell cat who is aloof, regal and deadpan, and secretly very fond of your human',
     voice: { mac: ['Moira', 160], linux: ['en+f2', 140, 50], natural: { blend: { bf_emma: 1 }, speed: 0.95 } },
     behind: 'Talk to whoever is behind the whiskers',
     disconnected: 'the lights are on but the cat is out',
   },
   dog: {
-    name: 'Biscuit', species: 'dog', glyph: '🐶',
+    name: 'Biscuit', species: 'red border collie', glyph: '🐶',
     stages: ['puppy', 'young dog', 'dog', 'very good dog'],
     care: {
       water: { title: 'Feed Biscuit', verb: 'feed', glyph: '🦴', line: 'FOOD! My favourite!', animation: 'bone' },
@@ -163,7 +163,7 @@ export const CHARACTERS = {
     full: 'So full. Could still eat. Should not.',
     tired: 'Legs... too... sleepy.',
     complaints: { thirsty: 'Is it dinner? It feels like dinner.', tired: 'Big yawn. Huge yawn.', lonely: 'Ball? Ball? Anyone? Ball?', wilting: 'I will wait right here. Forever.' },
-    persona: 'a dog who is thrilled about everything, loyal, and easily distracted by balls',
+    persona: 'a red border collie who is thrilled about everything, loyal, and easily distracted by balls',
     voice: { mac: ['Junior', 225], linux: ['en+m4', 200, 70], natural: { blend: { am_puck: 1 }, speed: 1.12, pitch: 1.06 } },
     behind: 'Talk to whoever is behind the wag',
     disconnected: 'there is just a lot of wagging in here',
