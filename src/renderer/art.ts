@@ -4,6 +4,8 @@ import type { CharacterId } from '../shared/characters.ts';
 export interface Art {
   /** Needs groups legL, legR, plant, armL, armR and shapes blushL, blushR. Grabbable parts carry class "grab". */
   svg: string;
+  /** Fills a group with id body, per growth stage, for characters that change shape. */
+  bodies?: string[];
   /** What the canopy joint sways, per growth stage, and the whole body's size at that stage. */
   stages: string[];
   sizes: number[];
@@ -22,34 +24,36 @@ const leaf = (x: number, y: number, turn: number, s = 1) =>
   `<path class="line" fill="var(--leaf)" transform="translate(${x} ${y}) rotate(${turn}) scale(${s})" d="M0 0C-13-8-12-25 0-35 12-25 13-8 0 0Z"/>`;
 const bloom = (x: number, y: number) => `<g transform="translate(${x} ${y})">${[0, 72, 144, 216, 288].map((a) => `<circle cx="0" cy="-3.6" r="3" fill="var(--bloom)" transform="rotate(${a})"/>`).join('')}<circle r="2" fill="#ffe08a"/></g>`;
 
-const PLANTS = [
-  `<path class="line" fill="none" d="M75 104q-2-10 0-20" style="stroke:var(--ink);stroke-width:7"/><path fill="none" stroke="var(--leaf)" stroke-width="3" d="M75 104q-2-10 0-20"/>${leaf(75, 86, -52)}${leaf(75, 86, 48, 0.9)}`,
-  `<path class="line" fill="var(--bark)" d="M70 104q2-28-1-54h9q-1 26 2 54z"/>${leaf(70, 80, -66, 0.8)}${leaf(79, 74, 62, 0.8)}${pad(74, 48, 25)}`,
-  `<path class="line" fill="var(--bark)" d="M66 104q4-18-2-34 2-18 10-30h8q-7 14-6 30 4 16 8 34z"/><path class="line" fill="none" d="M74 72q14-2 22-8" style="stroke-width:5"/>${pad(101, 60, 19)}${pad(72, 34, 28)}`,
-  `<path class="line" fill="var(--bark)" d="M60 104q10-12 2-30-8-22 12-40h9q-13 20-6 36 8 18 12 34z"/><path class="line" fill="none" d="M76 66q14 0 24-8M64 78q-16 0-24-8" style="stroke-width:5"/>${pad(108, 55, 22)}${pad(34, 64, 19)}${pad(78, 24, 31)}${bloom(64, 16)}${bloom(92, 22)}${bloom(112, 50)}${bloom(32, 60)}`,
-];
+const TRUNK = '<path class="line" fill="var(--bark)" d="M50 154q7-12 4-32-3-22 6-32h30q9 10 6 32-3 20 4 32z"/><path fill="none" stroke="var(--bark-lit)" stroke-width="3" stroke-linecap="round" d="M60 108q-1 10 1 18M91 142q2 5 4 8"/>';
+const BULB = '<path class="line" fill="var(--sprout)" d="M75 90c20 0 28 24 28 44 0 9-3 16-7 20H54c-4-4-7-11-7-20 0-20 8-44 28-44z"/><path fill="none" stroke="var(--sprout-lit)" stroke-width="4" stroke-linecap="round" d="M55 124q2-14 8-21"/>';
 
 const sprig: Art = {
   svg: `
-  <g id="legL"><path class="line" fill="var(--pot)" d="M56 168v10q-8 1-8 6h18v-16z"/></g>
-  <g id="legR"><path class="line" fill="var(--pot)" d="M94 168v10q8 1 8 6H84v-16z"/></g>
+  <g id="legL"><path class="line" fill="var(--bark)" d="M58 166q3 9-2 12-9 1-10 6h20q4-10 4-18z"/></g>
+  <g id="legR"><path class="line" fill="var(--bark)" d="M92 166q-3 9 2 12 9 1 10 6H84q-4-10-4-18z"/></g>
+  <g id="body" class="grab"></g>
   <g id="plant" class="grab"></g>
   <g class="grab">
-    <g id="armL"><path class="line" fill="none" d="M0 0q-3 12 0 20" style="stroke-width:5"/>${leaf(0, 18, 180, 0.5)}</g>
-    <g id="armR"><path class="line" fill="none" d="M0 0q3 12 0 20" style="stroke-width:5"/>${leaf(0, 18, 180, 0.5)}</g>
-    <path class="line" fill="var(--pot)" d="M39 114h72l-7 50q-1 8-9 8H55q-8 0-9-8z"/>
-    <path fill="none" stroke="var(--pot-lit)" stroke-width="4" stroke-linecap="round" d="M47 124l3 24"/>
-    <rect class="line" x="33" y="102" width="84" height="15" rx="6" fill="var(--pot-lit)"/>
-    <circle id="blushL" cx="53" cy="150" r="6" fill="#f2836b"/><circle id="blushR" cx="97" cy="150" r="6" fill="#f2836b"/>
+    <path class="line" fill="var(--pot)" d="M43 154h64l-6 15q-1 4-5 4H54q-4 0-5-4z"/>
+    <rect class="line" x="38" y="149" width="74" height="9" rx="4" fill="var(--pot-lit)"/>
+    <g id="armL"><path class="line" fill="none" d="M0 0q-4 12 0 20" style="stroke-width:6"/>${leaf(0, 17, 180, 0.6)}</g>
+    <g id="armR"><path class="line" fill="none" d="M0 0q4 12 0 20" style="stroke-width:6"/>${leaf(0, 17, 180, 0.6)}</g>
+    <circle id="blushL" cx="58" cy="130" r="5" fill="#f2836b"/><circle id="blushR" cx="92" cy="130" r="5" fill="#f2836b"/>
   </g>`,
-  stages: PLANTS,
-  sizes: [1, 1, 1, 1],
-  crown: 104,
-  legs: ['57 168', '93 168'],
-  arms: ['41 130', '109 130'],
-  eyes: [[62, 137], [88, 137]],
-  eye: '<ellipse rx="7.5" ry="9" fill="#fffaf0"/><circle class="pupil" r="4.6" fill="var(--face)"/><circle class="pupil" cx="1.6" cy="-1.8" r="1.5" fill="#fff"/>',
-  mouth: 153,
+  bodies: [BULB, TRUNK, TRUNK, TRUNK],
+  stages: [
+    leaf(73, 96, -44, 1.25) + leaf(77, 96, 42, 1.1),
+    leaf(58, 92, -64, 0.9) + leaf(92, 92, 62, 0.9) + pad(74, 82, 29),
+    pad(44, 88, 18) + pad(106, 87, 17) + pad(74, 80, 36),
+    pad(38, 86, 22) + pad(112, 84, 21) + pad(74, 81, 36) + pad(77, 46, 29) + bloom(62, 40) + bloom(90, 46) + bloom(54, 75) + bloom(96, 77) + bloom(32, 84) + bloom(116, 80),
+  ],
+  sizes: [0.85, 0.92, 1, 1],
+  crown: 96,
+  legs: ['58 168', '92 168'],
+  arms: ['54 130', '96 130'],
+  eyes: [[65, 118], [85, 118]],
+  eye: '<ellipse rx="7" ry="8.4" fill="#fffaf0"/><circle class="pupil" r="4.4" fill="var(--face)"/><circle class="pupil" cx="1.5" cy="-1.7" r="1.5" fill="#fff"/>',
+  mouth: 133,
 };
 
 const yuzu = (x: number, y: number, r: number) =>

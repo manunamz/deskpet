@@ -35,7 +35,13 @@ function dress(id: CharacterId): void {
     return `<g id="eye${side}">${art.eye}</g><path id="lid${side}" class="lid" d="M${x - 7} ${y + 1}q7 5 14 0"/><path id="brow${side}" class="brow" d="M-6 0H6"/>`;
   }).join('') + '<path id="mouth" class="brow"/>';
   part = Object.fromEntries(['root', 'legL', 'legR', 'plant', 'armL', 'armR', 'eyeL', 'eyeR', 'lidL', 'lidR', 'browL', 'browR', 'mouth', 'blushL', 'blushR', 'prop'].map((n) => [n, $<SVGElement>('#' + n)]));
-  part.plant.innerHTML = art.stages[Math.max(0, stage)];
+  grow();
+}
+
+function grow(): void {
+  const at = Math.max(0, stage);
+  part.plant.innerHTML = art.stages[at];
+  if (art.bodies) $('#body').innerHTML = art.bodies[at];
 }
 
 // --- State ---
@@ -129,7 +135,7 @@ function draw(p: Record<Joint, number>): void {
     set(id, 'transform', `translate(${x} ${y}) scale(1 ${open})`);
     for (const c of part[id].querySelectorAll('.pupil')) c.setAttribute('transform', `translate(${p.lookX * 2.6} ${p.lookY * 3.2})`);
   }
-  const shut = p.eyes < 0.18;
+  const shut = p.eyes < 0.32;
   for (const id of ['eyeL', 'eyeR']) set(id, 'visibility', shut ? 'hidden' : 'visible');
   for (const id of ['lidL', 'lidR']) set(id, 'visibility', shut ? 'visible' : 'hidden');
   const browShown = String(Math.min(1, Math.abs(p.brow) * 3));
@@ -256,7 +262,7 @@ on('life', (l: { mood: string; stage: number; asleep: boolean }) => {
   mood = MOODS[l.mood] ?? {};
   asleep = l.asleep;
   document.body.classList.toggle('wilting', l.mood === 'wilting');
-  if (l.stage !== stage) { stage = l.stage; part.plant.innerHTML = art.stages[stage]; }
+  if (l.stage !== stage) { stage = l.stage; grow(); }
 });
 dress('sprig');
 loop();

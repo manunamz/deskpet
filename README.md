@@ -11,7 +11,7 @@ Press **option+space** and Sprig opens the launcher over its head. Click to pet,
 
 | | | Care | Grows |
 |---|---|---|---|
-| `sprig` | Sprig, a potted tree | water, sun, petting, dancing | sprout → sapling → young tree → bonsai |
+| `sprig` | Sprig, a small tree in a pot | water, sun, petting, dancing | sprout → sapling → young tree → bonsai |
 | `capybara` | Yuzu, a capybara | baths, watermelon, ear scratches, balancing | pup → yearling → grown capybara → hot spring sage, gaining a yuzu on its head each time |
 
 Right-click → Character, type `capybara` in the launcher, or set `character` in settings. Each keeps its own save and personality. To add one, write its words in `src/shared/characters.ts` and draw it in `src/renderer/art.ts`.
