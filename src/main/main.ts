@@ -7,7 +7,7 @@ import { Body, PET, WIN } from './body.ts';
 import { buildPrompt, runBrain, type Turn } from './brain.ts';
 import { Bus } from './bus.ts';
 import { homeDir, Store, type Config } from './config.ts';
-import { advance, care, mood, newLife, stage, type CareAction, type Life, type Mood } from './life.ts';
+import { advance, bulk, care, mood, newLife, RAMPAGE, stage, type CareAction, type Life, type Mood } from './life.ts';
 import { Launcher, SYSTEM, type Action, type Result } from './launcher/launcher.ts';
 import { run } from './launcher/sources.ts';
 import { Api, type Host, type Status } from './server.ts';
@@ -36,7 +36,7 @@ async function start(): Promise<void> {
   const loadLife = (id: CharacterId): Life => {
     const t = Date.now();
     const l: Life = { ...newLife(t), ...store.read<Life>(lifeFile(id)) };
-    advance(l, t, t - l.updatedAt);
+    advance(l, t, { away: true, temper: !!characterOf(id).temper });
     return l;
   };
   let who = config.character;
@@ -61,6 +61,7 @@ async function start(): Promise<void> {
   let barOpen = false;
   let replyTo: string | null = null;
   let busyUntil = 0;
+  let raging = false;
 
   // --- Pet ---
 
@@ -99,7 +100,17 @@ async function start(): Promise<void> {
     tick();
   };
   const tick = () => {
-    advance(life, Date.now());
+    const temper = characterOf(who).temper;
+    advance(life, Date.now(), { temper: !!temper });
+    const loose = !!temper && config.rampage;
+    body.setScale(loose ? bulk(life, body.limit) : 1);
+    const furious = loose && life.heat >= RAMPAGE;
+    if (furious !== raging) {
+      raging = furious;
+      bus.emit(raging ? 'rampage.started' : 'rampage.ended');
+      if (raging) rampage();
+      else { body.halt(); petSay(temper?.calmed ?? ''); }
+    }
     const m = mood(life), s = stage(life);
     if (m !== lastMood) { bus.emit('mood.changed', { from: lastMood, to: m }); lastMood = m; }
     if (s !== lastStage) {
@@ -110,16 +121,33 @@ async function start(): Promise<void> {
     }
     const idle = !barOpen && !body.dragging && !body.walking && !speech.showing && status === 'idle';
     if (life.asleep && life.energy > 95) wake();
-    else if (!life.asleep && life.energy < 12 && idle && Date.now() > busyUntil + 30_000) {
+    else if (!life.asleep && life.energy < 12 && !(loose && life.heat > 15) && idle && Date.now() > busyUntil + 30_000) {
       life.asleep = true;
       bus.emit('slept');
     }
-    tell('life', { mood: m, stage: s, asleep: life.asleep });
+    tell('life', { mood: loose && life.heat > 35 ? 'raging' : m, stage: s, asleep: life.asleep });
   };
+  let lastRage = 0;
+  let rampageTimer: NodeJS.Timeout | undefined;
+  function rampage(): void {
+    clearTimeout(rampageTimer);
+    if (!raging) return;
+    rampageTimer = setTimeout(rampage, 4000 + Math.random() * 4000);
+    if (barOpen || body.dragging || body.walking || speech.showing?.kind === 'ask' || status !== 'idle' || Date.now() < busyUntil) return;
+    const a = body.area(), rages = characterOf(who).temper?.rages ?? [];
+    body.goTo(a.x + Math.random() * a.width, a.y + a.height, () => {
+      if (!raging) return;
+      play(Math.random() < 0.5 ? 'roar' : 'stomp');
+      if (rages.length && Date.now() - lastRage > 60_000) {
+        lastRage = Date.now();
+        speech.say(rages[Math.floor(Math.random() * rages.length)]);
+      }
+    }, 3.5);
+  }
   let lastComplaint = 0;
   const wander = () => {
     setTimeout(wander, 20_000 + Math.random() * 40_000);
-    if (life.asleep || barOpen || body.dragging || body.walking || speech.showing || status !== 'idle' || Date.now() < busyUntil) return;
+    if (life.asleep || raging || barOpen || body.dragging || body.walking || speech.showing || status !== 'idle' || Date.now() < busyUntil) return;
     const line = characterOf(who).complaints[mood(life)];
     if (line && Date.now() - lastComplaint > 45 * 60_000) {
       lastComplaint = Date.now();
@@ -144,13 +172,15 @@ async function start(): Promise<void> {
     lastMood = mood(life);
     lastStage = stage(life);
     lastComplaint = 0;
+    raging = false;
+    body.halt();
     tell('stop');
     tell('character', who);
     bus.emit('character.changed', { character: who });
     tick();
     if (!life.asleep) play('wave');
   }
-  const feeling = () => moodWord(characterOf(who), mood(life));
+  const feeling = () => raging ? 'rampaging' : moodWord(characterOf(who), mood(life));
   const needs = () => (['water', 'energy', 'joy'] as const).map((n) => `${characterOf(who).needs[n]} ${Math.round(life[n])}`).join(', ');
   const about = () => `${feeling()}; a ${characterOf(who).stages[stage(life)]}; ${needs()} out of 100`;
 
@@ -209,6 +239,12 @@ async function start(): Promise<void> {
       case 'url': if (/^https?:/i.test(a.url)) await shell.openExternal(a.url); return;
       case 'copy': clipboard.writeText(a.text); sayLine('Copied.'); return;
       case 'care': return doCare(a.care);
+      case 'taunt':
+        if (!characterOf(who).temper) return;
+        wake();
+        life.heat = Math.min(100, life.heat + 30);
+        play('stomp');
+        return tick();
       case 'become': setConfig({ character: a.character }); return become();
       case 'chat': return chat(a.text);
       case 'fill': return;
@@ -283,8 +319,9 @@ async function start(): Promise<void> {
     body.halt();
     wake();
     const a = body.area();
-    const above = body.y - PET.h - BAR.h >= a.y || body.y - PET.h - a.y > a.y + a.height - body.y;
-    const y = above ? Math.max(a.y, body.y - PET.h - BAR.h + 20) : Math.min(a.y + a.height - BAR.h, body.y);
+    const giant = body.scale > 1.5;
+    const above = giant || body.y - PET.h - BAR.h >= a.y || body.y - PET.h - a.y > a.y + a.height - body.y;
+    const y = giant ? a.y + Math.max(0, a.height - BAR.h) / 2 : above ? Math.max(a.y, body.y - PET.h - BAR.h + 20) : Math.min(a.y + a.height - BAR.h, body.y);
     const x = Math.max(a.x + 8, Math.min(a.x + a.width - BAR.w - 8, body.x - BAR.w / 2));
     barWin.setBounds({ x: Math.round(x), y: Math.round(y), width: BAR.w, height: BAR.h });
     tellBar('open', { mode, prompt, name: characterOf(who).name, glyph: characterOf(who).glyph, above, tail: Math.round(body.x - x) });
@@ -304,6 +341,7 @@ async function start(): Promise<void> {
     bus.emit('bar.closed');
   }
   const toggleBar = () => { if (barOpen) closeBar(); else openBar('search'); };
+  barWin.setAlwaysOnTop(true, 'pop-up-menu'); // above the pet, however big it gets
   barWin.on('blur', () => { if (!HIDDEN) closeBar(); });
 
   // --- Settings ---
@@ -327,6 +365,7 @@ async function start(): Promise<void> {
     if (next.error) return void petSay(`I can't read my settings: ${next.error}`, { emotion: 'worried' });
     config = next.config;
     become();
+    tick();
     if (config.hotkeys.join() !== keys) bindHotkey();
   });
 
@@ -337,7 +376,7 @@ async function start(): Promise<void> {
     state: () => ({
       name: characterOf(who).name, character: who, species: characterOf(who).species, mood: mood(life), stage: characterOf(who).stages[stage(life)], asleep: life.asleep, status,
       needs: { water: Math.round(life.water), energy: Math.round(life.energy), joy: Math.round(life.joy) },
-      feeling: feeling(), needNames: characterOf(who).needs,
+      feeling: feeling(), size: Number(body.scale.toFixed(2)), rampaging: raging, needNames: characterOf(who).needs,
       care: Object.entries(characterOf(who).care).map(([action, c]) => ({ action, verb: c.verb, about: c.title })),
       position: where(), barOpen, saying: speech.showing?.text ?? null, cursor: bus.last,
     }),
@@ -412,6 +451,10 @@ async function start(): Promise<void> {
       { type: 'separator' }, { label: 'Search…', click: () => openBar('search') }, { label: 'Talk…', click: () => openBar('chat') }, item('Go home', { type: 'pet', name: 'home' }),
       { type: 'separator' },
       { label: 'Character', submenu: CHARACTER_IDS.map((id) => ({ label: `${characterOf(id).name} (${characterOf(id).species})`, type: 'radio', checked: id === who, click: () => void act({ type: 'become', character: id }) })) },
+      ...(characterOf(who).temper ? [
+        { label: 'Allow rampages', type: 'checkbox' as const, checked: config.rampage, click: () => { setConfig({ rampage: !config.rampage }); tick(); } },
+        item(characterOf(who).temper!.taunt, { type: 'taunt' }),
+      ] : []),
       { label: 'Wander', type: 'checkbox', checked: config.wander, click: () => setConfig({ wander: !config.wander }) },
       { label: 'Speak aloud', type: 'checkbox', checked: config.voice, click: () => setConfig({ voice: !config.voice }) },
       item('Settings…', { type: 'pet', name: 'settings' }), { type: 'separator' }, item('Quit', { type: 'pet', name: 'quit' }),

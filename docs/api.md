@@ -45,7 +45,7 @@ Being subscribed to `user.message` makes you the one who answers: the pet shows 
 | `POST /commands` | `{ id, title, subtitle?, keyword?, glyph? }` adds a launcher entry; choosing it sends you `command.invoked` with `{ id, arg }` |
 | `GET /commands`, `DELETE /commands/:id` | Commands last until the app quits |
 | `POST /bar` | Toggles the launcher |
-| `POST /care` | `{ action: "water" \| "sun" \| "pet" \| "play" }`, or the character's own verb (Yuzu: `soak`, `snack`, `scratch`, `balance`). `GET /state` lists them under `care`, with `needNames` for what the needs mean |
+| `POST /care` | `{ action: "water" \| "sun" \| "pet" \| "play" }`, or the character's own verb (Yuzu: `soak`, `snack`, `scratch`, `balance`). `GET /state` lists them under `care`, with `needNames` for what the needs mean, plus `size` and `rampaging` |
 
 ## MCP
 

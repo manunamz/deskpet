@@ -15,7 +15,16 @@ const PROP_ART: Record<Prop, string> = {
   heart: ['18 88', '128 80'].map((p) => `<path class="line float" fill="#ef6f7c" transform="translate(${p})" d="M0 9C-14-2-8-11 0-5 8-11 14-2 0 9Z"/>`).join(''),
   note: ['16 80', '130 70'].map((p) => `<text class="float" transform="translate(${p})" font-size="24" fill="#fff" stroke="#22333b" stroke-width="3" paint-order="stroke">♪</text>`).join(''),
   dots: [0, 1, 2].map((i) => `<circle class="line float" cx="${116 + i * 12}" cy="${92 - i * 5}" r="${3.5 + i}" fill="#fffaf0"/>`).join(''),
-  tub: `<path class="line" fill="#c98f57" d="M20 142h110l-9 38q-1 5-7 5H36q-6 0-7-5z"/><path fill="none" stroke="#8d5c34" stroke-width="2" d="M48 144l3 40M75 144v40M102 144l-3 40"/><path class="line" fill="none" d="M24 160h102" style="stroke-width:4"/><ellipse class="line" cx="75" cy="142" rx="55" ry="7" fill="#9fd8e6"/>${[18, 132].map((x) => `<path fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".85" d="M${x} 128q-7-8 0-15t0-15"/>`).join('')}`,
+  spring: `<path class="line" fill="#79cfd2" d="M-4 152q4-13 79-13t79 13l-5 34H1z"/><ellipse cx="75" cy="151" rx="74" ry="9" fill="#b4ecea"/><path fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".9" d="M22 152q9-4 18 0M104 150q9-4 18 0M66 157q9-4 18 0"/>${[[-2, 168, 17, '#7f8a90'], [152, 168, 17, '#8d989e'], [20, 176, 16, '#98a3a8'], [131, 176, 15, '#7f8a90'], [49, 180, 16, '#858f95'], [103, 180, 16, '#98a3a8'], [76, 182, 15, '#8d989e']].map(([x, y, r, c]) => `<path class="line" fill="${c}" d="M${+x - +r} ${+y + 8}q-1-${+r} ${+r * 0.6}-${+r * 1.1}t${+r} 2q${+r * 0.5} 5 ${+r * 0.4} ${+r}z"/>`).join('')}${[6, 30, 118, 142].map((x, i) => `<path fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75" d="M${x} ${136 - (i % 2) * 10}q-8-9 0-18t0-18"/>`).join('')}`,
+  coal: '<g transform="translate(75 150)"><path class="line" fill="#3b3a40" d="M-16 6l-2-9 8-9h14l11 7 1 9-8 6h-16z"/><path fill="none" stroke="#ff8a3c" stroke-width="3" stroke-linecap="round" d="M-9-2l6 4 4-7 7 5"/></g>',
+  gold: [['20 168', 9], ['33 172', 11], ['125 170', 11], ['112 173', 9], ['128 62', 8], ['18 70', 8]].map(([p, r]) => `<g transform="translate(${p})"><circle class="line" r="${r}" fill="#ffd45e"/><circle r="${+r - 4}" fill="none" stroke="#d69b2d" stroke-width="2"/></g>`).join(''),
+  fire: '<g transform="translate(75 136) scale(.62)"><path class="line" fill="#ff7a2f" d="M0-2c30 4 44 22 34 48-5-5-8-6-12-5 1 8-5 13-12 16 0-7-3-11-9-13-4 4-6 8-5 15-9-4-15-10-14-18-6 1-9 3-12 8C-38 24-28 4 0-2Z"/><path fill="#ffd45e" d="M0 6c15 5 21 14 17 27-8 0-12 3-16 9-4-7-9-10-17-10C-20 20-13 10 0 6Z"/></g>',
+  bubbles: [['16 96', 8], ['30 62', 5], ['128 100', 9], ['136 70', 6], ['112 46', 7], ['58 40', 5]].map(([p, r]) => `<g transform="translate(${p})"><circle r="${r}" fill="#d7f3fb" fill-opacity=".8" stroke="#22333b" stroke-width="2"/><circle cx="-2" cy="-2" r="1.8" fill="#fff"/></g>`).join(''),
+  worm: '<path d="M64 136q8 8 4 14t6 10" fill="none" stroke="#22333b" stroke-width="10" stroke-linecap="round"/><path d="M64 136q8 8 4 14t6 10" fill="none" stroke="#c97c68" stroke-width="5.5" stroke-linecap="round"/>',
+  candle: '<g transform="translate(126 150)"><circle cy="-28" r="22" fill="#ffd45e" opacity=".3"/><path class="line" fill="#ffc04a" d="M0-38C7-30 6-22 0-20-6-22-7-30 0-38Z"/><rect class="line" x="-8" y="-18" width="16" height="36" rx="3" fill="#fffaf0"/><path class="line" fill="#d6a24b" d="M-15 18h30l-4 8h-22z"/></g>',
+  moon: '<path class="line" fill="#ffe9a3" d="M30 12a22 22 0 1 0 18 34A18 18 0 0 1 30 12Z"/><circle cx="118" cy="26" r="2.5" fill="#ffe9a3"/><circle cx="130" cy="48" r="2" fill="#ffe9a3"/>',
+  oil: '<g transform="translate(126 108) rotate(-14)"><path class="line" fill="none" d="M-12-2l-26-12" style="stroke-width:4"/><path class="line" fill="#d9a441" d="M-14-6h26v26h-26z"/><path class="line" fill="none" d="M12-2q12 8 0 18" style="stroke-width:4"/></g><path fill="#22333b" d="M88 96q5 7 0 10-5-3 0-10z"/>',
+  bolt: ['22 88', '128 84'].map((p) => `<path class="line" fill="#ffd45e" transform="translate(${p})" d="M4-18-10 3h8l-4 16L10-5H2z"/>`).join(''),
   melon: '<g transform="translate(75 152)"><path class="line" fill="#4f9a4d" d="M-27-12H27A27 27 0 0 1-27-12Z"/><path fill="#f0f3cf" d="M-23-11H23A23 23 0 0 1-23-11Z"/><path fill="#ec5f63" d="M-20-11H20A20 20 0 0 1-20-11Z"/><path stroke="#22333b" stroke-width="2.5" stroke-linecap="round" d="M-9-5v2M0-3v3M9-5v2"/></g>',
   bang: '<text x="122" y="90" font-size="36" font-weight="900" fill="#ffd45e" stroke="#22333b" stroke-width="4" paint-order="stroke">!</text>',
   sparkle: ['18 70', '132 62', '122 22'].map((p) => `<path class="line float" fill="#ffe08a" transform="translate(${p})" d="M0-10 3-3 10 0 3 3 0 10-3 3-10 0-3-3Z"/>`).join(''),
@@ -58,6 +67,7 @@ const pose = { ...REST };
 
 const MOODS: Record<string, Pose> = {
   happy: { smile: 0.8 }, content: {}, thirsty: { smile: -0.1, canopy: 8 }, tired: { eyes: 0.6, smile: 0.1 },
+  raging: { smile: -0.7, brow: 1, eyes: 1.1 },
   lonely: { smile: -0.3, brow: -0.4 }, wilting: { smile: -0.7, brow: -0.7, canopy: 18, fluff: 0.9 },
 };
 
@@ -253,7 +263,10 @@ on('asleep', (v: boolean) => { asleep = v; });
 on('walk', (dir: number) => { walking = dir || 0; });
 on('bubble', showBubble);
 on('character', dress);
-on('layout', ({ flip, shift }: { flip: boolean; shift: number }) => {
+on('layout', ({ flip, shift, scale, lift }: { flip: boolean; shift: number; scale: number; lift: number }) => {
+  svg.style.setProperty('--k', String(scale));
+  document.body.classList.toggle('giant', scale > 1.5);
+  bubbleEl.style.setProperty('--lift', `${lift}px`);
   document.body.classList.toggle('flip', flip);
   bubbleEl.style.setProperty('--shift', `${shift}px`);
   reportRect();
@@ -262,6 +275,7 @@ on('life', (l: { mood: string; stage: number; asleep: boolean }) => {
   mood = MOODS[l.mood] ?? {};
   asleep = l.asleep;
   document.body.classList.toggle('wilting', l.mood === 'wilting');
+  document.body.classList.toggle('raging', l.mood === 'raging');
   if (l.stage !== stage) { stage = l.stage; grow(); }
 });
 dress('sprig');

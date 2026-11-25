@@ -171,7 +171,7 @@ export function capabilities() {
     props: PROPS,
     joints: Object.fromEntries(Object.entries(JOINTS).map(([n, [min, max, rest, about]]) => [n, { min, max, rest, about }])),
     care: CARE_ACTIONS,
-    events: ['user.message', 'command.invoked', 'user.petted', 'user.dragged', 'bar.opened', 'bar.closed', 'launcher.ran', 'care', 'mood.changed', 'stage.changed', 'character.changed', 'slept', 'woke'],
+    events: ['user.message', 'command.invoked', 'user.petted', 'user.dragged', 'bar.opened', 'bar.closed', 'launcher.ran', 'care', 'mood.changed', 'stage.changed', 'character.changed', 'rampage.started', 'rampage.ended', 'slept', 'woke'],
     endpoints: ['GET /v1/state', 'GET /v1/capabilities', 'GET /v1/events', 'GET /v1/inbox', 'POST /v1/say', 'POST /v1/ask', 'POST /v1/animate', 'POST /v1/pose', 'POST /v1/stop', 'POST /v1/emotion', 'POST /v1/status', 'POST /v1/move', 'POST /v1/care', 'GET /v1/search', 'POST /v1/run', 'POST /v1/bar', 'GET|POST /v1/commands', 'DELETE /v1/commands/:id'],
   };
 }

@@ -13,6 +13,8 @@ export interface Config {
   port: number;
   wander: boolean;
   voice: boolean;
+  /** Whether a neglected dragon may outgrow its window. */
+  rampage: boolean;
   /** What happens when an agent asks to open or run something. */
   agentRun: 'ask' | 'allow' | 'deny';
   /** Answers chat when no agent is listening. Gets the conversation on stdin, replies on stdout. */
@@ -28,6 +30,7 @@ export const DEFAULTS: Config = {
   port: 4747,
   wander: true,
   voice: false,
+  rampage: true,
   agentRun: 'ask',
   brain: null,
   searches: {

@@ -23,6 +23,7 @@ export type Action =
   | { type: 'alfred'; query: string }
   | { type: 'script'; filter: number; arg: string }
   | { type: 'pet'; name: string }
+  | { type: 'taunt' }
   | { type: 'become'; character: CharacterId };
 
 export interface Result {
@@ -132,6 +133,7 @@ export class Launcher {
     };
     for (const c of CARE_ACTIONS) add(`care:${this.who.care[c].verb}`, this.who.care[c].title, this.who.care[c].glyph, 'Care', { type: 'care', care: c });
     for (const [name, title, glyph] of petItems(this.who)) add(`pet:${name}`, title, glyph, this.who.name, { type: 'pet', name });
+    if (this.who.temper) add('taunt:taunt', this.who.temper.taunt, '😈', 'Not recommended', { type: 'taunt' });
     for (const id of CHARACTER_IDS) {
       if (id === this.config().character) continue;
       const c = characterOf(id);

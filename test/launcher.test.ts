@@ -96,7 +96,7 @@ test('every character fills out its care with animations that exist', () => {
 
 test('the launcher speaks of whichever character is here', async () => {
   const l = make({ character: 'capybara' });
-  assert.equal((await l.search(''))[0].title, 'Run Yuzu a bath');
+  assert.equal((await l.search(''))[0].title, 'Take Yuzu to the hot spring');
   assert.ok((await l.search('soak'))[0].id === 'care:soak');
   assert.deepEqual((await l.search('sprig')).find((r) => r.id.startsWith('become'))?.action, { type: 'become', character: 'sprig' });
   assert.deepEqual((await make().search('capybara'))[0].action, { type: 'become', character: 'capybara' });

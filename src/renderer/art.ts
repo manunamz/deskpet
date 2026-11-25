@@ -95,4 +95,110 @@ const capybara: Art = {
   mouth: 134,
 };
 
-export const ART: Record<CharacterId, Art> = { sprig, capybara };
+const mirror = 'transform="matrix(-1 0 0 1 150 0)"';
+const both = (part: string) => part + `<g ${mirror}>${part}</g>`;
+
+const dragon: Art = {
+  svg: `
+  <g class="grab">${both('<path class="line" fill="var(--wing)" d="M52 128Q24 78-24 74-8 92-14 110 2 106 8 124 20 116 28 136 36 132 50 150Z"/><path fill="none" stroke="var(--scale-dark)" stroke-width="2.4" stroke-linecap="round" d="M50 130Q22 92-12 84M50 134Q28 108-2 108M50 138Q36 122 18 122"/>')}
+    <path class="line" fill="var(--scale)" d="M102 168q28 6 34-14l8 2-4-15-13 8 5 3q-8 14-30 6z"/></g>
+  <g id="legL"><path class="line" fill="var(--scale-dark)" d="M52 164v12q-9 2-9 8h24v-18z"/></g>
+  <g id="legR"><path class="line" fill="var(--scale-dark)" d="M98 164v12q9 2 9 8H83v-18z"/></g>
+  <g class="grab">
+    <path class="line" fill="var(--scale)" d="M75 112c26 0 36 18 36 38 0 18-12 26-36 26s-36-8-36-26c0-20 10-38 36-38z"/>
+    <path fill="var(--belly)" d="M75 132c15 0 21 10 21 22s-7 19-21 19-21-7-21-19 6-22 21-22z"/>
+    <path fill="none" stroke="#d99c57" stroke-width="2.4" stroke-linecap="round" d="M59 148h32M57 158h36M62 167h26"/>
+  </g>
+  <g id="plant" class="grab"></g>
+  <g class="grab core">
+    <path class="line" fill="var(--scale)" d="M75 70c27 0 39 13 39 31 0 8 5 11 4 20-2 13-17 20-43 20s-41-7-43-20c-1-9 4-12 4-20 0-18 12-31 39-31z"/>
+    <path fill="var(--belly)" d="M75 112c20 0 34 4 34 13 0 8-14 12-34 12s-34-4-34-12c0-9 14-13 34-13z"/>
+    <ellipse cx="64" cy="117" rx="3" ry="2.2" fill="var(--face)"/><ellipse cx="86" cy="117" rx="3" ry="2.2" fill="var(--face)"/>
+    <path class="line" fill="var(--scale-dark)" d="M68 80l7-8 7 8-7 6z"/>
+    <circle id="blushL" cx="45" cy="115" r="6" fill="#ffb27a"/><circle id="blushR" cx="105" cy="115" r="6" fill="#ffb27a"/>
+  </g>
+  <g class="grab">
+    <g id="armL"><path class="line" fill="var(--scale-dark)" d="M-6 0q-4 12-2 17 2 5 8 5t7-6q1-8-1-16-6-6-12 0z"/></g>
+    <g id="armR"><path class="line" fill="var(--scale-dark)" d="M6 0q4 12 2 17-2 5-8 5t-7-6q-1-8 1-16 6-6 12 0z"/></g>
+  </g>`,
+  stages: [
+    both('<path class="line" fill="var(--belly)" d="M47 82q-3-8 1-13 7 2 10 8z"/>'),
+    both('<path class="line" fill="var(--belly)" d="M45 84q-9-12-5-25 12 6 17 18z"/>'),
+    both('<path class="line" fill="var(--belly)" d="M44 86Q26 74 30 50q8 18 27 27z"/>') + '<path class="line" fill="var(--wing)" d="M66 74l4-13 5 8 5-8 4 13z"/>',
+    both('<path class="line" fill="#ffd45e" d="M44 86Q18 74 26 42q4 24 31 35z"/><path class="line" fill="#ffd45e" d="M36 98l-14-6 13-6z"/>') + '<path class="line" fill="var(--wing)" d="M60 74l3-13 7 6 5-13 5 13 7-6 3 13z"/>',
+  ],
+  // Age changes its horns, never its size. Size is a matter of temper.
+  sizes: [0.85, 0.85, 0.85, 0.85],
+  crown: 86,
+  legs: ['54 166', '96 166'],
+  arms: ['44 146', '106 146'],
+  eyes: [[56, 100], [94, 100]],
+  eye: '<ellipse rx="8" ry="9" fill="#ffe9a3"/><ellipse class="pupil" rx="3" ry="6.5" fill="var(--face)"/><circle class="pupil" cx="1.6" cy="-2.6" r="1.6" fill="#fff"/>',
+  mouth: 126,
+};
+
+const frond = (x: number, y: number, turn: number, s: number) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${s})"><path class="line" fill="var(--axo-dark)" d="M-4 0Q-9-14-5-26L-10-29-4-32 0-42 4-32 10-29 5-26Q9-14 4 0Z"/></g>`;
+const gills = (s: number) => both(frond(42, 98, -36, s) + frond(36, 110, -68, s) + frond(38, 122, -100, s));
+
+const axolotl: Art = {
+  svg: `
+  <g class="grab"><path class="line" fill="var(--axo-dark)" d="M98 158q34 8 40-26-14 4-18 10-10 8-22 4z"/></g>
+  <g id="legL"><path class="line" fill="var(--axo)" d="M54 166v10q-10 2-9 8h21v-18z"/></g>
+  <g id="legR"><path class="line" fill="var(--axo)" d="M96 166v10q10 2 9 8H84v-18z"/></g>
+  <g class="grab"><path class="line" fill="var(--axo)" d="M75 120c24 0 34 14 34 32 0 17-12 24-34 24s-34-7-34-24c0-18 10-32 34-32z"/><path fill="#fbd9df" d="M75 140c14 0 20 8 20 17s-7 15-20 15-20-6-20-15 6-17 20-17z"/></g>
+  <g id="plant" class="grab"></g>
+  <g class="grab core">
+    <path class="line" fill="var(--axo)" d="M75 76c30 0 46 14 46 34 0 18-18 28-46 28s-46-10-46-28c0-20 16-34 46-34z"/>
+    <path fill="none" stroke="#fbd9df" stroke-width="4" stroke-linecap="round" d="M46 90q7-6 16-7"/>
+    <circle id="blushL" cx="42" cy="119" r="6.5" fill="#e8557f"/><circle id="blushR" cx="108" cy="119" r="6.5" fill="#e8557f"/>
+  </g>
+  <g class="grab">
+    <g id="armL"><path class="line" fill="var(--axo)" d="M-5 0q-5 11-4 16 3 5 8 4t6-6q0-8-1-14-5-5-9 0z"/></g>
+    <g id="armR"><path class="line" fill="var(--axo)" d="M5 0q5 11 4 16-3 5-8 4t-6-6q0-8 1-14 5-5 9 0z"/></g>
+  </g>`,
+  stages: [gills(0.5), gills(0.7), gills(0.9), gills(1) + '<path class="line" fill="var(--leaf)" d="M50 80q0-12 25-12t25 12z"/>' + `<g transform="translate(86 66) scale(1.5)">${bloom(0, 0)}</g>`],
+  sizes: [0.75, 0.88, 1, 1],
+  crown: 108,
+  legs: ['56 168', '94 168'],
+  arms: ['45 148', '105 148'],
+  eyes: [[46, 106], [104, 106]],
+  eye: '<ellipse class="pupil" rx="5" ry="5.8" fill="var(--face)"/><circle class="pupil" cx="1.5" cy="-2" r="1.8" fill="#fff"/>',
+  mouth: 119,
+};
+
+const aerial = (x: number, tilt: number, c: string) => `<g transform="translate(${x} 74) rotate(${tilt})"><path class="line" fill="none" d="M0 0v-20" style="stroke-width:4"/><circle class="line" cy="-24" r="6" fill="${c}"/></g>`;
+
+const robot: Art = {
+  svg: `
+  <g id="legL"><path class="line" fill="var(--tin-dark)" d="M54 166h10v10h4v8H46q0-8 8-8z"/></g>
+  <g id="legR"><path class="line" fill="var(--tin-dark)" d="M96 166H86v10h-4v8h22q0-8-8-8z"/></g>
+  <g id="plant" class="grab"></g>
+  <g class="grab core">
+    <rect class="line" x="66" y="116" width="18" height="12" fill="var(--tin-dark)"/>
+    <rect class="line" x="45" y="124" width="60" height="46" rx="9" fill="var(--tin)"/>
+    <rect class="line" x="57" y="134" width="36" height="22" rx="4" fill="var(--plate)"/>
+    <path fill="none" stroke="#d65f4c" stroke-width="2.6" stroke-linecap="round" d="M75 152l7-10"/><path fill="none" stroke="var(--tin-dark)" stroke-width="2.4" d="M63 152a12 12 0 0 1 24 0"/>
+    <circle cx="51" cy="130" r="2" fill="var(--tin-dark)"/><circle cx="99" cy="130" r="2" fill="var(--tin-dark)"/><circle cx="51" cy="164" r="2" fill="var(--tin-dark)"/><circle cx="99" cy="164" r="2" fill="var(--tin-dark)"/>
+    ${both('<rect class="line" x="30" y="86" width="9" height="20" rx="3" fill="#e08a4f"/>')}
+    <rect class="line" x="37" y="72" width="76" height="48" rx="12" fill="var(--tin)"/>
+    <rect class="line" x="45" y="79" width="60" height="36" rx="8" fill="var(--plate)"/>
+    <circle id="blushL" cx="53" cy="106" r="4.5" fill="#f2836b"/><circle id="blushR" cx="97" cy="106" r="4.5" fill="#f2836b"/>
+    <g id="armL"><path class="line" fill="none" d="M0 0q-5 10-1 18" style="stroke-width:6"/><path class="line" fill="var(--tin-dark)" d="M-9 18h16l1 9h-5l-1-4h-5l-1 4h-5z"/></g>
+    <g id="armR"><path class="line" fill="none" d="M0 0q5 10 1 18" style="stroke-width:6"/><path class="line" fill="var(--tin-dark)" d="M9 18H-7l-1 9h5l1-4h5l1 4h5z"/></g>
+  </g>`,
+  stages: [
+    aerial(75, 0, '#d65f4c'),
+    aerial(60, -16, '#ffd45e') + aerial(90, 16, '#d65f4c'),
+    '<path class="line" fill="none" d="M75 74V52" style="stroke-width:4"/><path class="line" fill="#e08a4f" d="M75 50q-34-13-38 0 4 13 38 0 34-13 38 0-4 13-38 0z"/><circle class="line" cx="75" cy="50" r="5" fill="#ffd45e"/>',
+    aerial(52, -20, '#7ccf7a') + aerial(98, 20, '#7ccf7a') + '<path class="line" fill="none" d="M75 74V46" style="stroke-width:4"/><path class="line" fill="#ffd45e" d="M75 28l5 10 11 2-8 8 2 11-10-5-10 5 2-11-8-8 11-2z"/>',
+  ],
+  sizes: [0.78, 0.9, 1, 1],
+  crown: 74,
+  legs: ['59 168', '91 168'],
+  arms: ['43 136', '107 136'],
+  eyes: [[62, 96], [88, 96]],
+  eye: '<circle r="7.5" fill="#3f7f92"/><circle class="pupil" r="4" fill="var(--face)"/><circle class="pupil" cx="1.5" cy="-1.6" r="1.6" fill="#fff"/>',
+  mouth: 107,
+};
+
+export const ART: Record<CharacterId, Art> = { sprig, capybara, dragon, axolotl, robot };

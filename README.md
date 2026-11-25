@@ -12,9 +12,14 @@ Press **option+space** and Sprig opens the launcher over its head. Click to pet,
 | | | Care | Grows |
 |---|---|---|---|
 | `sprig` | Sprig, a small tree in a pot | water, sun, petting, dancing | sprout → sapling → young tree → bonsai |
-| `capybara` | Yuzu, a capybara | baths, watermelon, ear scratches, balancing | pup → yearling → grown capybara → hot spring sage, gaining a yuzu on its head each time |
+| `capybara` | Yuzu, a capybara | hot springs, watermelon, ear scratches, balancing | pup → yearling → grown capybara → hot spring sage, gaining a yuzu on its head each time |
+| `dragon` | Cinder, a dragon | coals, basking, chin scratches, treasure | horns, with age. See below |
+| `axolotl` | Ripple, an axolotl | fresh water, worms, boops, bubbles | larva → wriggler → axolotl → lagoon elder |
+| `robot` | Rivet, a tin robot | oil, charge, polish, dancing | prototype → version 1 → version 2 → long-term support |
 
-Right-click → Character, type `capybara` in the launcher, or set `character` in settings. Each keeps its own save and personality. To add one, write its words in `src/shared/characters.ts` and draw it in `src/renderer/art.ts`.
+**The dragon.** Look after Cinder and it stays small. Let any need fall below half and it swells, over some hours, until it fills the screen, and from about halfway it rampages. Care shrinks it again. Only its face takes clicks while it is big, so you can still work behind it. It cannot start a rampage while the app is closed, and `"rampage": false` (or right-click → Allow rampages) keeps it small. Type `taunt` to see it without waiting.
+
+Right-click → Character, type its name in the launcher, or set `character` in settings. Each keeps its own save and personality. To add one, write its words in `src/shared/characters.ts` and draw it in `src/renderer/art.ts`.
 
 ## Launcher
 
@@ -53,6 +58,7 @@ When no agent is listening, chat goes to the `brain` in settings: any program th
 | `hotkeys` | `["Alt+Space", "Control+Alt+Space"]` | first free one wins |
 | `port` | `4747` | falls back to any free port; read at startup |
 | `wander`, `voice` | `true`, `false` | |
+| `rampage` | `true` | whether a neglected dragon may grow |
 | `agentRun` | `"ask"` | `ask`, `allow` or `deny`. Shell, script and system commands always ask |
 | `brain` | `null` | `{ "command": [...], "timeoutSeconds": 45 }` |
 | `searches`, `fallbackSearch` | | `{q}` is replaced by the query |

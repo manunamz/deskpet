@@ -23,8 +23,8 @@ export const JOINTS = {
 
 export type Joint = keyof typeof JOINTS;
 export type Pose = Partial<Record<Joint, number>>;
-export type Prop = 'none' | 'water' | 'sun' | 'zzz' | 'heart' | 'note' | 'dots' | 'bang' | 'sparkle' | 'tub' | 'melon';
-export const PROPS: Prop[] = ['none', 'water', 'sun', 'zzz', 'heart', 'note', 'dots', 'bang', 'sparkle', 'tub', 'melon'];
+export type Prop = 'none' | 'water' | 'sun' | 'zzz' | 'heart' | 'note' | 'dots' | 'bang' | 'sparkle' | 'spring' | 'melon' | 'coal' | 'gold' | 'fire' | 'bubbles' | 'worm' | 'candle' | 'moon' | 'oil' | 'bolt';
+export const PROPS: Prop[] = ['none', 'water', 'sun', 'zzz', 'heart', 'note', 'dots', 'bang', 'sparkle', 'spring', 'melon', 'coal', 'gold', 'fire', 'bubbles', 'worm', 'candle', 'moon', 'oil', 'bolt'];
 
 export interface Keyframe { t: number; pose: Pose; prop?: Prop }
 export interface Animation { keyframes: Keyframe[]; loop?: boolean }
@@ -33,6 +33,10 @@ export const JOINT_NAMES = Object.keys(JOINTS) as Joint[];
 export const REST = Object.fromEntries(JOINT_NAMES.map((j) => [j, JOINTS[j][2]])) as Record<Joint, number>;
 
 const k = (t: number, pose: Pose, prop?: Prop): Keyframe => (prop ? { t, pose, prop } : { t, pose });
+
+const eat = (prop: Prop): Animation => ({ keyframes: [k(0, {}, prop), k(300, { mouth: 0.7, armL: 60, armR: 60, lookY: 0.7 }), k(550, { mouth: 0.05, armL: 60, armR: 60, squash: 0.96 }), k(800, { mouth: 0.7, armL: 60, armR: 60, lookY: 0.7 }), k(1050, { mouth: 0.05, armL: 60, armR: 60, squash: 0.96 }), k(1500, { smile: 1, blush: 0.6, eyes: 0.1 }, 'none'), k(2100, {})] });
+const bask = (prop: Prop): Animation => ({ keyframes: [k(0, {}, prop), k(600, { eyes: 0.05, smile: 0.9, lean: -3, canopy: -5 }), k(2400, { eyes: 0.05, smile: 1, lean: 3, canopy: 5, blush: 0.6 }), k(3300, {})] });
+const delight = (prop: Prop): Animation => ({ keyframes: [k(0, {}, prop), k(250, { y: -18, armL: 110, armR: 110, smile: 1, eyes: 1.2 }), k(500, { armL: 80, armR: 80, squash: 0.9 }), k(750, { y: -22, armL: 120, armR: 120, smile: 1, eyes: 1.2 }), k(1000, { armL: 80, armR: 80, squash: 0.9 }), k(1600, { smile: 1 }), k(2400, {})] });
 
 export const ANIMATIONS: Record<string, Animation> = {
   wave: { keyframes: [k(0, {}), k(200, { armR: 150, lean: -5 }), k(400, { armR: 110, lean: -5 }), k(600, { armR: 150, lean: -5 }), k(800, { armR: 110, lean: -5 }), k(1000, { armR: 150, lean: -5 }), k(1300, {})] },
@@ -48,9 +52,22 @@ export const ANIMATIONS: Record<string, Animation> = {
   work: { loop: true, keyframes: [k(0, { armL: 50, armR: 20, lookY: 0.7, brow: 0.3, smile: 0.1 }), k(140, { armL: 20, armR: 50, lookY: 0.7, brow: 0.3, smile: 0.1, squash: 0.98 }), k(280, { armL: 50, armR: 20, lookY: 0.7, brow: 0.3, smile: 0.1 })] },
   drink: { keyframes: [k(0, {}, 'water'), k(500, { lean: -6, mouth: 0.8, eyes: 0.3, fluff: 0.95 }), k(1600, { lean: -6, mouth: 0.5, eyes: 0.1, fluff: 1.08 }), k(2200, { fluff: 1.15, smile: 1, blush: 0.7 }, 'sparkle'), k(2900, {})] },
   sunbathe: { keyframes: [k(0, {}, 'sun'), k(700, { armL: 100, armR: 100, eyes: 0.05, smile: 0.9, canopy: -6 }), k(2600, { armL: 112, armR: 112, eyes: 0.05, smile: 1, canopy: 6, fluff: 1.08, blush: 0.5 }), k(3400, {})] },
-  soak: { keyframes: [k(0, {}, 'tub'), k(350, { y: -14, squash: 1.08 }), k(650, { y: 6, squash: 0.86 }), k(1200, { y: 2, squash: 0.94, eyes: 0, smile: 0.9, blush: 0.7, canopy: -3 }), k(3200, { y: 2, squash: 0.97, eyes: 0, smile: 1, blush: 0.9, canopy: 3 }), k(4600, { y: 2, squash: 0.94, eyes: 0, smile: 0.9, blush: 0.9, canopy: -3 }), k(5200, {})] },
+  soak: { keyframes: [k(0, {}, 'spring'), k(350, { y: -14, squash: 1.08 }), k(650, { y: 6, squash: 0.86 }), k(1200, { y: 2, squash: 0.94, eyes: 0, smile: 0.9, blush: 0.7, canopy: -3 }), k(3200, { y: 2, squash: 0.97, eyes: 0, smile: 1, blush: 0.9, canopy: 3 }), k(4600, { y: 2, squash: 0.94, eyes: 0, smile: 0.9, blush: 0.9, canopy: -3 }), k(5200, {})] },
   munch: { keyframes: [k(0, {}, 'melon'), k(300, { mouth: 0.6, armL: 60, armR: 60, lookY: 0.7 }), k(550, { mouth: 0.05, armL: 60, armR: 60, squash: 0.97 }), k(800, { mouth: 0.6, armL: 60, armR: 60, lookY: 0.7 }), k(1050, { mouth: 0.05, armL: 60, armR: 60, squash: 0.97 }), k(1300, { mouth: 0.6, armL: 60, armR: 60 }), k(1550, { mouth: 0.05, armL: 60, armR: 60, squash: 0.97 }), k(2100, { smile: 1, blush: 0.6, eyes: 0.1 }, 'none'), k(2700, {})] },
   balance: { keyframes: [k(0, { lookY: -0.9 }), k(400, { lean: -8, canopy: 18, armL: 90, armR: 40, lookY: -0.9, eyes: 1.2 }), k(900, { lean: 8, canopy: -20, armL: 40, armR: 90, lookY: -0.9, eyes: 1.2 }), k(1400, { lean: -5, canopy: 12, armL: 80, armR: 60, lookY: -0.9 }), k(1800, { lean: 3, canopy: -6, armL: 70, armR: 70, lookY: -0.9 }), k(2200, { armL: 120, armR: 120, smile: 1 }, 'sparkle'), k(3000, {})] },
+  coals: eat('coal'),
+  slurp: eat('worm'),
+  hoard: delight('gold'),
+  bubbles: delight('bubbles'),
+  refresh: bask('bubbles'),
+  candle: bask('candle'),
+  gloom: bask('moon'),
+  oilup: bask('oil'),
+  charge: bask('bolt'),
+  polish: bask('sparkle'),
+  boo: { keyframes: [k(0, {}), k(500, { squash: 0.75, eyes: 0.4, lookX: -0.6 }), k(700, { y: -34, squash: 1.25, armL: 150, armR: 150, eyes: 1.4, mouth: 1, fluff: 1.2 }, 'bang'), k(1300, { y: -28, squash: 1.2, armL: 140, armR: 140, eyes: 1.4, mouth: 0.9 }), k(1900, { eyes: 0.1, smile: 1, blush: 0.8 }, 'none'), k(2500, {})] },
+  roar: { keyframes: [k(0, {}), k(300, { squash: 0.85, eyes: 0.5, brow: 1 }), k(600, { squash: 1.12, mouth: 1, brow: 1, armL: 100, armR: 100, smile: -0.4 }, 'fire'), k(1000, { squash: 1.08, mouth: 0.9, brow: 1, lean: -6, armL: 100, armR: 100 }), k(1400, { squash: 1.12, mouth: 1, brow: 1, lean: 6, armL: 100, armR: 100 }), k(1800, {}, 'none')] },
+  stomp: { keyframes: [k(0, { brow: 1 }), k(180, { y: -24, legL: 25, brow: 1 }), k(300, { squash: 0.82, brow: 1 }), k(520, { y: -24, legR: -25, brow: 1 }), k(640, { squash: 0.82, brow: 1 }), k(860, { y: -30, brow: 1 }), k(980, { squash: 0.78, brow: 1 }), k(1300, {})] },
   nuzzle: { keyframes: [k(0, {}, 'heart'), k(250, { lean: 9, eyes: 0.1, smile: 1, blush: 1, canopy: 6 }), k(550, { lean: -9, eyes: 0.1, smile: 1, blush: 1, canopy: -6 }), k(850, { lean: 6, eyes: 0.1, smile: 1, blush: 1 }), k(1300, {})] },
   sleep: { loop: true, keyframes: [k(0, { squash: 0.9, eyes: 0, lean: 5, smile: 0.2, armL: -20, armR: -20, canopy: 6 }, 'zzz'), k(1800, { squash: 0.95, eyes: 0, lean: 5, smile: 0.2, armL: -20, armR: -20, canopy: 9 }), k(3600, { squash: 0.9, eyes: 0, lean: 5, smile: 0.2, armL: -20, armR: -20, canopy: 6 })] },
   wake: { keyframes: [k(0, { eyes: 0, squash: 0.9 }), k(400, { eyes: 0.2, squash: 1.15, armL: 140, armR: 140, mouth: 0.9 }), k(1200, { eyes: 0.2, squash: 1.12, armL: 150, armR: 150, mouth: 0.9 }), k(1600, {})] },
