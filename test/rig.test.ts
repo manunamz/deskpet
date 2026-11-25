@@ -24,3 +24,7 @@ test('sampling interpolates, ends, and loops', () => {
 test('stage directions come out of replies; other brackets stay', () => {
   assert.deepEqual(parseDirections('[wave] Hi [1] there [happy]'), { text: 'Hi [1] there', animation: 'wave', emotion: 'happy' });
 });
+
+test('invented directions are not read out', () => {
+  assert.equal(parseDirections('[squint] You asked [sic] that. [sulks]').text, 'You asked [sic] that.');
+});

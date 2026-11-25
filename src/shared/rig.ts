@@ -161,5 +161,7 @@ export function parseDirections(text: string): { text: string; animation?: strin
     if (Object.hasOwn(EMOTIONS, w)) { emotion ??= w; return ''; }
     return whole;
   });
-  return { text: clean.replace(/[ \t]{2,}/g, ' ').trim(), animation, emotion };
+  // A made-up direction at either end is still a direction, just not one the pet can act on.
+  const spoken = clean.trim().replace(/^\[[a-z]+\]\s*|\s*\[[a-z]+\]$/gi, '');
+  return { text: spoken.replace(/[ \t]{2,}/g, ' ').trim(), animation, emotion };
 }
