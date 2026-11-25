@@ -94,8 +94,17 @@ async function start(): Promise<void> {
     const me = characterOf(who);
     const animation = outcome === 'done' ? me.care[a].animation : outcome === 'full' ? 'shake' : 'wilt';
     const line = outcome === 'done' ? me.care[a].line : me[outcome];
-    if (!wasAsleep || a !== 'pet') play(animation);
-    if (line) sayLine(line);
+    const trot = outcome === 'done' ? me.care[a].trot : undefined;
+    const finish = () => {
+      if (!wasAsleep || a !== 'pet') play(animation);
+      if (line) sayLine(line);
+    };
+    if (trot) {
+      const from = body.x, area = body.area();
+      const out = from - area.x > area.width / 2 ? -1 : 1;
+      const runner = who;
+      body.goTo(from + out * (trot < 1 ? 60 : 380), body.y, () => body.goTo(from, body.y, () => { if (who === runner) finish(); }, trot), trot);
+    } else finish();
     bus.emit('care', { action: a });
     tick();
   };

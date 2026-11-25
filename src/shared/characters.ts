@@ -7,8 +7,9 @@ export interface Character {
   glyph: string;
   /** Four, youngest first. */
   stages: readonly [string, string, string, string];
-  /** The engine's four actions, as this character knows them. `verb` is also accepted by the API. */
-  care: Record<CareAction, { title: string; verb: string; glyph: string; line: string; animation: string }>;
+  /** The engine's four actions, as this character knows them. `verb` is also accepted by the API.
+   *  `trot` sends it running out and back, at that pace, before the animation. */
+  care: Record<CareAction, { title: string; verb: string; glyph: string; line: string; animation: string; trot?: number }>;
   /** What the three needs are called, and any moods that go by another word. */
   needs: { water: string; energy: string; joy: string };
   moods: Partial<Record<Mood, string>>;
@@ -119,6 +120,120 @@ export const CHARACTERS = {
     persona: 'a tin wind-up robot who is earnest, literal and eager to help',
     behind: 'Talk to whoever is at the controls',
     disconnected: 'there is nobody at the controls',
+  },
+  cat: {
+    name: 'Miso', species: 'cat', glyph: '🐱',
+    stages: ['kitten', 'young cat', 'cat', 'household deity'],
+    care: {
+      water: { title: 'Feed Miso', verb: 'feed', glyph: '🐟', line: 'Acceptable. More at four.', animation: 'fish' },
+      sun: { title: 'Give Miso a sunbeam', verb: 'sunbeam', glyph: '☀️', line: 'This beam is mine.', animation: 'sunbathe' },
+      pet: { title: "Scratch Miso's chin", verb: 'scratch', glyph: '🧡', line: '', animation: 'nuzzle' },
+      play: { title: 'Roll Miso some yarn', verb: 'yarn', glyph: '🧶', line: 'I was never not in control.', animation: 'pounce' },
+    },
+    needs: { water: 'food', energy: 'sunbeam', joy: 'attention' },
+    moods: { thirsty: 'hungry', tired: 'under-napped', lonely: 'ignored', wilting: 'offended' },
+    antics: ['nod', 'pounce', 'sunbathe', 'shake'],
+    full: 'I have eaten. I will pretend I have not.',
+    tired: 'No. Nap first.',
+    complaints: { thirsty: 'The bowl. I can see the bottom of it.', tired: 'There is a sunbeam shortage.', lonely: 'You may pet me. Briefly.', wilting: 'I have knocked something over, in your honour.' },
+    persona: 'a cat who is aloof, regal and deadpan, and secretly very fond of your human',
+    behind: 'Talk to whoever is behind the whiskers',
+    disconnected: 'the lights are on but the cat is out',
+  },
+  dog: {
+    name: 'Biscuit', species: 'dog', glyph: '🐶',
+    stages: ['puppy', 'young dog', 'dog', 'very good dog'],
+    care: {
+      water: { title: 'Feed Biscuit', verb: 'feed', glyph: '🦴', line: 'FOOD! My favourite!', animation: 'bone' },
+      sun: { title: 'Let Biscuit nap', verb: 'nap', glyph: '💤', line: 'I chased something in there.', animation: 'snooze' },
+      pet: { title: 'Rub Biscuit on the belly', verb: 'bellyrub', glyph: '🤎', line: '', animation: 'bellyrub' },
+      play: { title: 'Throw the ball for Biscuit', verb: 'fetch', glyph: '🎾', line: 'I got it! I GOT it! Again?', animation: 'fetched', trot: 2.6 },
+    },
+    needs: { water: 'food', energy: 'rest', joy: 'walkies' },
+    moods: { thirsty: 'hungry', tired: 'pooped', lonely: 'bored', wilting: 'heartbroken' },
+    antics: ['hop', 'spin', 'nod', 'bellyrub'],
+    full: 'So full. Could still eat. Should not.',
+    tired: 'Legs... too... sleepy.',
+    complaints: { thirsty: 'Is it dinner? It feels like dinner.', tired: 'Big yawn. Huge yawn.', lonely: 'Ball? Ball? Anyone? Ball?', wilting: 'I will wait right here. Forever.' },
+    persona: 'a dog who is thrilled about everything, loyal, and easily distracted by balls',
+    behind: 'Talk to whoever is behind the wag',
+    disconnected: 'there is just a lot of wagging in here',
+  },
+  bird: {
+    name: 'Pip', species: 'parakeet', glyph: '🦜',
+    stages: ['chick', 'fledgling', 'parakeet', 'songmaster'],
+    care: {
+      water: { title: 'Give Pip some seeds', verb: 'seeds', glyph: '🌻', line: 'Crack! Crack! Yum!', animation: 'seeds' },
+      sun: { title: "Cover Pip's cage", verb: 'cover', glyph: '🌙', line: 'Goodnight goodnight goodnight.', animation: 'snooze' },
+      pet: { title: "Preen Pip's feathers", verb: 'preen', glyph: '💙', line: '', animation: 'nuzzle' },
+      play: { title: 'Sing with Pip', verb: 'sing', glyph: '🎶', line: 'Encore! Encore!', animation: 'sing' },
+    },
+    needs: { water: 'seeds', energy: 'sleep', joy: 'song' },
+    moods: { thirsty: 'out of seeds', tired: 'ruffled', lonely: 'unsung', wilting: 'plucky but glum' },
+    antics: ['sing', 'hop', 'nod', 'spin'],
+    full: 'Crop full! Crop full!',
+    tired: 'Too sleepy to sing. Cover me?',
+    complaints: { thirsty: 'Seeds? Seeds? Pretty bird? Seeds?', tired: 'It has been daytime for SO long.', lonely: 'I sing and nobody sings back.', wilting: 'Chirp. A small one.' },
+    persona: 'a parakeet who is chatty, musical and sometimes repeats the best bits, best bits',
+    behind: 'Talk to whoever is behind the beak',
+    disconnected: 'I can only chirp',
+  },
+  hamster: {
+    name: 'Nugget', species: 'hamster', glyph: '🐹',
+    stages: ['pinkie', 'pup', 'hamster', 'cheek champion'],
+    care: {
+      water: { title: 'Give Nugget sunflower seeds', verb: 'seeds', glyph: '🌻', line: 'Mmf. Saving mmf for later.', animation: 'seeds' },
+      sun: { title: 'Fluff up the nest for Nugget', verb: 'nest', glyph: '🛏️', line: 'Cosy. So cosy.', animation: 'snooze' },
+      pet: { title: 'Cuddle Nugget', verb: 'cuddle', glyph: '💛', line: '', animation: 'nuzzle' },
+      play: { title: 'Put Nugget on the wheel', verb: 'wheel', glyph: '🎡', line: 'I must have gone miles!', animation: 'wheel' },
+    },
+    needs: { water: 'snacks', energy: 'sleep', joy: 'exercise' },
+    moods: { thirsty: 'empty-cheeked', tired: 'sleepy', lonely: 'restless', wilting: 'in a small huff' },
+    antics: ['wheel', 'hop', 'nod', 'seeds'],
+    full: 'Cheeks at capacity.',
+    tired: 'Zoomies unavailable. Nest first?',
+    complaints: { thirsty: 'My cheeks are tragically empty.', tired: 'It is daytime. I should not even be up.', lonely: 'The wheel calls to me.', wilting: 'I have hidden in the bedding.' },
+    persona: 'a hamster who is tiny, busy and always secretly stockpiling snacks',
+    behind: 'Talk to whoever is behind the cheeks',
+    disconnected: 'my cheeks are too full',
+  },
+  rabbit: {
+    name: 'Clover', species: 'rabbit', glyph: '🐰',
+    stages: ['kit', 'bunny', 'rabbit', 'warren elder'],
+    care: {
+      water: { title: 'Give Clover greens and a carrot', verb: 'greens', glyph: '🥕', line: 'Crunch crunch crunch.', animation: 'carrot' },
+      sun: { title: 'Give Clover a quiet burrow', verb: 'burrow', glyph: '🕳️', line: 'Safe and snug.', animation: 'snooze' },
+      pet: { title: "Stroke Clover's ears", verb: 'stroke', glyph: '🤍', line: '', animation: 'nuzzle' },
+      play: { title: 'Let Clover binky', verb: 'binky', glyph: '🍀', line: 'Wheee!', animation: 'binky' },
+    },
+    needs: { water: 'greens', energy: 'quiet', joy: 'freedom' },
+    moods: { thirsty: 'nibbly', tired: 'skittish', lonely: 'cooped up', wilting: 'thumping' },
+    antics: ['binky', 'hop', 'nod', 'startle'],
+    full: 'One more leaf and I will flop.',
+    tired: 'Too jumpy. Some quiet first?',
+    complaints: { thirsty: 'I have started eyeing the cables.', tired: 'Everything is a bit loud.', lonely: 'I could run. I could run SO much.', wilting: 'Thump.' },
+    persona: 'a rabbit who is gentle, easily startled and brave anyway',
+    behind: 'Talk to whoever is behind the ears',
+    disconnected: 'there is nobody home in this burrow',
+  },
+  turtle: {
+    name: 'Pebble', species: 'tortoise', glyph: '🐢',
+    stages: ['hatchling', 'youngster', 'tortoise', 'ancient one'],
+    care: {
+      water: { title: 'Give Pebble some lettuce', verb: 'lettuce', glyph: '🥬', line: 'I shall enjoy this all week.', animation: 'lettuce' },
+      sun: { title: "Warm Pebble's basking spot", verb: 'bask', glyph: '☀️', line: 'There. Operating temperature.', animation: 'sunbathe' },
+      pet: { title: "Scrub Pebble's shell", verb: 'scrub', glyph: '🧽', line: '', animation: 'polish' },
+      play: { title: 'Race Pebble', verb: 'race', glyph: '🏁', line: 'Did I win? Take your time.', animation: 'cheer', trot: 0.45 },
+    },
+    needs: { water: 'lettuce', energy: 'warmth', joy: 'company' },
+    moods: { thirsty: 'leafless', tired: 'cold-blooded', lonely: 'unhurriedly lonely', wilting: 'in its shell' },
+    antics: ['nod', 'sunbathe', 'lettuce', 'shake'],
+    full: 'No more leaves until Thursday.',
+    tired: 'Too cold to race. Warm me up?',
+    complaints: { thirsty: 'Whenever you have a leaf. No rush.', tired: 'I am slowing down. You may not have noticed.', lonely: 'I have been alone for eleven hundred seconds.', wilting: 'I am going inside. Myself.' },
+    persona: 'a tortoise who is ancient, patient and wise, and takes the long view of everything',
+    behind: 'Talk to whoever is in the shell',
+    disconnected: 'nobody is in my shell but me',
   },
 } satisfies Record<string, Character>;
 

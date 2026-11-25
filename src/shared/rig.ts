@@ -23,8 +23,8 @@ export const JOINTS = {
 
 export type Joint = keyof typeof JOINTS;
 export type Pose = Partial<Record<Joint, number>>;
-export type Prop = 'none' | 'water' | 'sun' | 'zzz' | 'heart' | 'note' | 'dots' | 'bang' | 'sparkle' | 'spring' | 'melon' | 'coal' | 'gold' | 'fire' | 'bubbles' | 'worm' | 'candle' | 'moon' | 'oil' | 'bolt';
-export const PROPS: Prop[] = ['none', 'water', 'sun', 'zzz', 'heart', 'note', 'dots', 'bang', 'sparkle', 'spring', 'melon', 'coal', 'gold', 'fire', 'bubbles', 'worm', 'candle', 'moon', 'oil', 'bolt'];
+export type Prop = 'none' | 'water' | 'sun' | 'zzz' | 'heart' | 'note' | 'dots' | 'bang' | 'sparkle' | 'spring' | 'melon' | 'coal' | 'gold' | 'fire' | 'bubbles' | 'worm' | 'candle' | 'moon' | 'oil' | 'bolt' | 'fish' | 'bone' | 'seeds' | 'carrot' | 'lettuce' | 'yarn' | 'ball' | 'wheel';
+export const PROPS: Prop[] = ['none', 'water', 'sun', 'zzz', 'heart', 'note', 'dots', 'bang', 'sparkle', 'spring', 'melon', 'coal', 'gold', 'fire', 'bubbles', 'worm', 'candle', 'moon', 'oil', 'bolt', 'fish', 'bone', 'seeds', 'carrot', 'lettuce', 'yarn', 'ball', 'wheel'];
 
 export interface Keyframe { t: number; pose: Pose; prop?: Prop }
 export interface Animation { keyframes: Keyframe[]; loop?: boolean }
@@ -57,6 +57,18 @@ export const ANIMATIONS: Record<string, Animation> = {
   balance: { keyframes: [k(0, { lookY: -0.9 }), k(400, { lean: -8, canopy: 18, armL: 90, armR: 40, lookY: -0.9, eyes: 1.2 }), k(900, { lean: 8, canopy: -20, armL: 40, armR: 90, lookY: -0.9, eyes: 1.2 }), k(1400, { lean: -5, canopy: 12, armL: 80, armR: 60, lookY: -0.9 }), k(1800, { lean: 3, canopy: -6, armL: 70, armR: 70, lookY: -0.9 }), k(2200, { armL: 120, armR: 120, smile: 1 }, 'sparkle'), k(3000, {})] },
   coals: eat('coal'),
   slurp: eat('worm'),
+  fish: eat('fish'),
+  bone: eat('bone'),
+  seeds: eat('seeds'),
+  carrot: eat('carrot'),
+  lettuce: eat('lettuce'),
+  snooze: bask('zzz'),
+  fetched: delight('ball'),
+  sing: { keyframes: [k(0, {}, 'note'), k(250, { lean: -8, mouth: 0.8, fluff: 1.15, eyes: 0.1 }), k(500, { lean: 8, mouth: 0.2 }), k(750, { lean: -8, mouth: 0.9, fluff: 1.15, eyes: 0.1 }), k(1000, { lean: 8, mouth: 0.2 }), k(1400, { mouth: 1, y: -8, armL: 70, armR: 70, eyes: 0.1 }), k(2000, { smile: 1 }), k(2600, {})] },
+  pounce: { keyframes: [k(0, {}, 'yarn'), k(350, { squash: 0.75, eyes: 1.3, lookX: 0.6, lookY: 0.6, lean: -4 }), k(550, { squash: 0.77, lean: 4, eyes: 1.3, lookX: 0.6, lookY: 0.6 }), k(800, { x: 26, y: -30, squash: 1.15, armL: 70, armR: 110 }), k(1000, { x: 34, squash: 0.85, armR: 60, smile: 1 }), k(1700, { x: 34, smile: 1, blush: 0.5 }), k(2300, {})] },
+  bellyrub: { keyframes: [k(0, {}, 'heart'), k(300, { lean: -35, y: -24, legL: 30, legR: -20, armL: 80, armR: 80, eyes: 0.1, mouth: 0.6, smile: 1 }), k(500, { lean: -38, y: -24, legL: -10, legR: 30, armL: 60, armR: 100, eyes: 0.1, mouth: 0.6, smile: 1 }), k(700, { lean: -35, y: -24, legL: 30, legR: -20, armL: 100, armR: 60, eyes: 0.1, mouth: 0.6, smile: 1 }), k(900, { lean: -38, y: -24, legL: -10, legR: 30, eyes: 0.1, mouth: 0.6, smile: 1, blush: 0.8 }), k(1600, {})] },
+  wheel: { keyframes: [k(0, {}, 'wheel'), ...[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => k(i * 220, { legL: i % 2 ? 35 : -35, legR: i % 2 ? -35 : 35, lean: i % 2 ? 4 : -2, y: i % 2 ? -5 : 0, armL: 20, armR: 20, smile: 1, lookX: 0.7 })), k(2700, {})] },
+  binky: { keyframes: [k(0, {}), k(160, { squash: 0.75 }), k(420, { y: -52, squash: 1.15, spin: -35, legL: -30, legR: 35, canopy: -18 }), k(620, { squash: 0.8 }), k(780, { squash: 0.76 }), k(1040, { y: -56, squash: 1.15, spin: 35, legL: -35, legR: 30, canopy: 18, smile: 1 }, 'sparkle'), k(1240, { squash: 0.8 }), k(1700, {})] },
   hoard: delight('gold'),
   bubbles: delight('bubbles'),
   refresh: bask('bubbles'),

@@ -16,6 +16,12 @@ Press **option+space** and Sprig opens the launcher over its head. Click to pet,
 | `dragon` | Cinder, a dragon | coals, basking, chin scratches, treasure | horns, with age. See below |
 | `axolotl` | Ripple, an axolotl | fresh water, worms, boops, bubbles | larva → wriggler → axolotl → lagoon elder |
 | `robot` | Rivet, a tin robot | oil, charge, polish, dancing | prototype → version 1 → version 2 → long-term support |
+| `cat` | Miso, a cat | food, sunbeams, chin scratches, yarn | kitten → young cat → cat → household deity |
+| `dog` | Biscuit, a dog | food, naps, belly rubs, fetch | puppy → young dog → dog → very good dog |
+| `bird` | Pip, a parakeet | seeds, a covered cage, preening, singing | chick → fledgling → parakeet → songmaster |
+| `hamster` | Nugget, a hamster | sunflower seeds, a fluffed nest, cuddles, the wheel | pinkie → pup → hamster → cheek champion |
+| `rabbit` | Clover, a rabbit | greens, a quiet burrow, ear strokes, binkies | kit → bunny → rabbit → warren elder |
+| `turtle` | Pebble, a tortoise | lettuce, basking, shell scrubs, racing | hatchling → youngster → tortoise → ancient one |
 
 **The dragon.** Look after Cinder and it stays small. Let any need fall below half and it swells, over some hours, until it fills the screen, and from about halfway it rampages. Care shrinks it again. Only its face takes clicks while it is big, so you can still work behind it. It cannot start a rampage while the app is closed, and `"rampage": false` (or right-click → Allow rampages) keeps it small. Type `taunt` to see it without waiting.
 
