@@ -24,6 +24,8 @@ export interface Config {
   scriptFilters: ScriptFilter[];
   /** Use the workflows, web searches and snippets installed in Alfred. */
   alfred: boolean;
+  /** React to Claude Code sessions, if their hooks are installed. */
+  claude: boolean;
 }
 
 export const DEFAULTS: Config = {
@@ -46,6 +48,7 @@ export const DEFAULTS: Config = {
   fallbackSearch: 'ddg',
   scriptFilters: [],
   alfred: true,
+  claude: true,
 };
 
 export function homeDir(): string {

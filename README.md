@@ -64,6 +64,16 @@ Deskpet serves a local HTTP API (`127.0.0.1:4747`, bearer token) and an MCP serv
     node bin/deskpet.mjs say "hello"
     node examples/agent.mjs
 
+### Claude Code
+
+    node bin/deskpet.mjs hooks on            # every project on this computer
+    node bin/deskpet.mjs hooks on ~/code/x   # just that one
+    node bin/deskpet.mjs hooks off [folder]
+
+The pet thinks while Claude thinks, works while it works, speaks up when a session needs you, and cheers when one finishes. Hooks run in the background and pass on only the event, the session's id, folder and transcript path, the tool's name and the kind of notice.
+
+**Thought stream.** Hover over the pet and press 📜, or right-click, or type `stream`. It unfurls a live log of each session (prompts, thinking, replies, which tools ran, errors), plus chats and anything agents send to `/v1/log`. Deskpet reads transcripts from this computer and neither keeps nor sends them; agents cannot read the stream back. Thinking appears as far as Claude Code writes it to the transcript, which is often partly or not at all. `"claude": false` in settings ignores the hooks.
+
 When no agent is listening, chat goes to the `brain` in settings: any program that reads a prompt on stdin and prints a reply. [examples/brain-claude.json](examples/brain-claude.json) uses the `claude` CLI with tools off.
 
 ## Settings

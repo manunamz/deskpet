@@ -12,6 +12,7 @@ import { advance, bulk, care, mood, newLife, RAMPAGE, stage, type CareAction, ty
 import { Launcher, SYSTEM, type Action, type Result } from './launcher/launcher.ts';
 import { run } from './launcher/sources.ts';
 import { Api, type Host, type Status } from './server.ts';
+import { Sessions, type Kind } from './sessions.ts';
 import { Speech } from './speech.ts';
 import { hush, speak } from './voice.ts';
 import { careAction, CHARACTER_IDS, characterOf, moodWord, type CharacterId } from '../shared/characters.ts';
@@ -19,6 +20,7 @@ import { ANIMATIONS, parseDirections } from '../shared/rig.ts';
 
 const HIDDEN = process.env.DESKPET_HIDDEN === '1'; // tests run without showing windows or taking the hotkey
 const BAR = { w: 620, h: 500 };
+const LOG = { w: 400, h: 460 };
 const mac = process.platform === 'darwin';
 
 app.setPath('userData', homeDir());
@@ -48,9 +50,12 @@ async function start(): Promise<void> {
 
   const petWin = overlay(WIN.w, WIN.h, { focusable: false });
   const barWin = overlay(BAR.w, BAR.h, mac ? { type: 'panel' } : {});
-  await Promise.all([petWin.loadFile(join(__dirname, 'pet.html')), barWin.loadFile(join(__dirname, 'bar.html'))]);
+  const logWin = overlay(LOG.w, LOG.h, { ...(mac ? { type: 'panel' } : {}), resizable: true, minWidth: 260, minHeight: 180 });
+  await Promise.all([logWin.loadFile(join(__dirname, 'log.html')), petWin.loadFile(join(__dirname, 'pet.html')), barWin.loadFile(join(__dirname, 'bar.html'))]);
   const tell = (channel: string, ...a: unknown[]) => { if (!petWin.isDestroyed()) petWin.webContents.send(`deskpet:${channel}`, ...a); };
   const tellBar = (channel: string, ...a: unknown[]) => { if (!barWin.isDestroyed()) barWin.webContents.send(`deskpet:${channel}`, ...a); };
+
+  const tellLog = (channel: string, ...a: unknown[]) => { if (!logWin.isDestroyed()) logWin.webContents.send(`deskpet:${channel}`, ...a); };
 
   const bus = new Bus();
   const speech = new Speech((b) => tell('bubble', b));
@@ -65,6 +70,53 @@ async function start(): Promise<void> {
   let replyTo: string | null = null;
   let busyUntil = 0;
   let raging = false;
+
+  // --- Thought stream ---
+
+  let logOpen = false, logMoved = false, logPlacing = false;
+  const sessions = new Sessions({
+    changed: () => { sendTabs(); showStatus(); },
+    entry: (id, e) => { if (logOpen) tellLog('log-entry', id, e); },
+    needs: (name, asking) => {
+      bus.emit('claude.needs', { name });
+      if (asking) { wake(); play('startle'); }
+      if (asking || !life.asleep) sayLine(asking ? `${name} needs you.` : `${name} is waiting for you.`);
+    },
+    finished: (name, ms) => {
+      bus.emit('claude.finished', { name, ms });
+      if (!life.asleep && !raging && !body.dragging) play('cheer');
+    },
+  });
+  const jot = (kind: Kind, text: string) => sessions.note('pet', 'Chat', kind, text);
+  // Busiest first, then most recent.
+  const tabs = () => [...sessions.all.values()]
+    .sort((a, b) => Number(b.activity !== 'idle') - Number(a.activity !== 'idle') || b.aliveAt - a.aliveAt)
+    .map(({ id, name, activity }) => ({ id, name, activity }));
+  function sendTabs(): void { if (logOpen) tellLog('log-tabs', tabs()); }
+  const placeLog = () => {
+    if (!logOpen || logMoved || logWin.isDestroyed()) return;
+    const a = body.area(), [w, h] = logWin.getSize();
+    const half = (PET.w / 2) * Math.min(body.scale, 1.5);
+    const left = body.x - half - w;
+    const x = left >= a.x ? left : Math.min(a.x + a.width - w, body.x + half);
+    const y = Math.max(a.y, Math.min(a.y + a.height - h, body.y - h));
+    logPlacing = true;
+    logWin.setPosition(Math.round(x), Math.round(y));
+    setTimeout(() => { logPlacing = false; }, 60);
+  };
+  const closeLog = () => { logOpen = false; logWin.hide(); };
+  const toggleLog = () => {
+    if (logOpen) return closeLog();
+    logOpen = true;
+    logMoved = false;
+    placeLog();
+    if (!HIDDEN) logWin.showInactive();
+    sendTabs();
+    tellLog('log-open', tabs()[0]?.id ?? '');
+  };
+  body.onPlace = placeLog;
+  // Once someone drags it, it stays where they put it.
+  logWin.on('will-move', () => { if (!logPlacing) logMoved = true; });
 
   // --- Pet ---
 
@@ -81,7 +133,15 @@ async function start(): Promise<void> {
   const setStatus = (s: Status) => {
     clearTimeout(thinking);
     status = s;
-    tell('status', s);
+    showStatus();
+  };
+  // What agents ask for wins; then the launcher; then whatever Claude Code sessions are up to.
+  // Sessions only colour the pose: the pet can still nap, wander or rampage through a long build.
+  const showStatus = () => {
+    const a = sessions.activity;
+    const ambient = life.asleep || a === 'idle' ? 'idle' : a === 'needs' ? 'listening' : a;
+    tell('status', status !== 'idle' ? status : barOpen ? 'listening' : ambient);
+    tell('busy', a !== 'idle');
   };
   const wake = () => {
     if (!life.asleep) return;
@@ -137,6 +197,7 @@ async function start(): Promise<void> {
       life.asleep = true;
       bus.emit('slept');
     }
+    showStatus();
     tell('life', { mood: loose && life.heat > 35 ? 'raging' : m, stage: s, asleep: life.asleep });
   };
   let lastRage = 0;
@@ -214,6 +275,7 @@ async function start(): Promise<void> {
     if (!text.trim()) return openBar('chat');
     wake();
     remember('user', text);
+    jot('you', text);
     const attended = api.attended;
     bus.emit('user.message', { text });
     if (attended) {
@@ -232,6 +294,7 @@ async function start(): Promise<void> {
       if (who !== asked) return;
       const d = parseDirections(raw);
       remember('pet', d.text);
+      jot('said', d.text);
       petSay(d.text || '…', d);
     } catch (e) {
       petSay(`My brain tripped: ${(e as Error).message}`, { emotion: 'worried' });
@@ -300,6 +363,7 @@ async function start(): Promise<void> {
       case 'pet': {
         if (a.name === 'talk') openBar('chat');
         else if (a.name === 'status') sayLine(`I'm ${feeling()}. My ${needs()}. A ${characterOf(who).stages[stage(life)]}, ${Math.floor((Date.now() - life.bornAt) / 86400_000)} days old.`);
+        else if (a.name === 'log') toggleLog();
         else if (a.name === 'home') { wake(); body.home(); }
         else if (a.name === 'wander') { setConfig({ wander: !config.wander }); sayLine(config.wander ? 'Off I go, then.' : 'Staying put.'); }
         else if (a.name === 'voice') { setConfig({ voice: !config.voice }); if (!config.voice) hush(); petSay(config.voice ? 'Can you hear me?' : 'Whispering from now on.'); }
@@ -351,7 +415,7 @@ async function start(): Promise<void> {
     if (!barOpen) bus.emit('bar.opened', { mode });
     barOpen = true;
     if (!HIDDEN) { barWin.show(); barWin.focus(); }
-    if (status === 'idle') tell('status', 'listening');
+    showStatus();
     play('hop');
     void launcher.refresh();
   }
@@ -360,7 +424,7 @@ async function start(): Promise<void> {
     barOpen = false;
     replyTo = null;
     barWin.hide();
-    tell('status', status);
+    showStatus();
     bus.emit('bar.closed');
   }
   const toggleBar = () => { if (barOpen) closeBar(); else openBar('search'); };
@@ -395,7 +459,9 @@ async function start(): Promise<void> {
   // --- Agents ---
 
   const api = new Api({
-    bus, speech, commands: launcher.commands, toggleBar,
+    bus, speech, commands: launcher.commands, toggleBar, toggleLog,
+    log: (from, kind, text) => sessions.note(`agent:${from}`, from, kind as Kind, text),
+    claude: (e) => { if (config.claude) void sessions.hook(e); },
     state: () => ({
       name: characterOf(who).name, character: who, species: characterOf(who).species, mood: mood(life), stage: characterOf(who).stages[stage(life)], asleep: life.asleep, status,
       needs: { water: Math.round(life.water), energy: Math.round(life.energy), joy: Math.round(life.joy) },
@@ -406,7 +472,7 @@ async function start(): Promise<void> {
     say: (o) => {
       wake();
       if (status === 'thinking') setStatus('idle');
-      if (o.done === undefined) remember('pet', o.text);
+      if (o.done === undefined) { remember('pet', o.text); sessions.note(`agent:${o.from}`, o.from, 'said', o.text); }
       return speech.say(o.text, {
         id: o.id, append: o.append, done: o.done, from: o.from,
         onShow: () => {
@@ -447,6 +513,8 @@ async function start(): Promise<void> {
   });
   on('petted', () => { if (life.asleep) wake(); else doCare('pet'); bus.emit('user.petted'); });
   on('open', toggleBar);
+  on('log-toggle', toggleLog);
+  on('log-close', closeLog);
   on('answer', (id: string, answer: string | null) => speech.answer(id, answer));
   on('dismiss', () => { speech.dismiss(); hush(); });
   on('reply', () => { const b = speech.showing; if (b?.kind === 'ask') { openBar('reply', b.text); replyTo = b.id; } });
@@ -458,6 +526,7 @@ async function start(): Promise<void> {
     closeBar();
     if (id) speech.answer(id, text); else void chat(text);
   });
+  ipcMain.handle('deskpet:log-entries', (_e, id: string) => sessions.all.get(id)?.entries ?? []);
   ipcMain.handle('deskpet:search', (_e, q: string) => launcher.search(q));
   ipcMain.handle('deskpet:icon', async (_e, path: string) => {
     if (mac && /\.(app|png|jpe?g|icns)$/i.test(path)) {
@@ -471,7 +540,7 @@ async function start(): Promise<void> {
     return [
       { label: `${characterOf(who).name} is ${feeling()}`, enabled: false }, { type: 'separator' },
       ...(['water', 'sun', 'pet', 'play'] as const).map((c) => item(characterOf(who).care[c].title, { type: 'care', care: c })),
-      { type: 'separator' }, { label: 'Search…', click: () => openBar('search') }, { label: 'Talk…', click: () => openBar('chat') }, item('Go home', { type: 'pet', name: 'home' }),
+      { type: 'separator' }, { label: 'Search…', click: () => openBar('search') }, { label: 'Talk…', click: () => openBar('chat') }, item('Thought stream', { type: 'pet', name: 'log' }), item('Go home', { type: 'pet', name: 'home' }),
       { type: 'separator' },
       { label: 'Character', submenu: CHARACTER_IDS.map((id) => ({ label: `${characterOf(id).name} (${characterOf(id).species})`, type: 'radio', checked: id === who, click: () => void act({ type: 'become', character: id }) })) },
       ...(characterOf(who).temper ? [

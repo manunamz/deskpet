@@ -7,6 +7,8 @@ const show = (v) => console.log(JSON.stringify(v, null, 2));
 
 const COMMANDS = {
   toggle: () => call('POST', '/bar', {}),
+  stream: () => call('POST', '/stream', {}),
+  log: () => call('POST', '/log', { text }),
   state: async () => show(await call('GET', '/state')),
   capabilities: async () => show(await call('GET', '/capabilities')),
   say: () => call('POST', '/say', { text }),
@@ -27,11 +29,18 @@ const COMMANDS = {
     const res = await fetch(`http://127.0.0.1:${port}/v1/events`, { headers: { authorization: `Bearer ${token}` } });
     for await (const chunk of res.body.pipeThrough(new TextDecoderStream())) process.stdout.write(chunk);
   },
+  hooks: async () => {
+    if (args[0] !== 'on' && args[0] !== 'off') throw new Error('hooks on|off [folder]');
+    const { path, backup } = (await import('./hooks.mjs')).switchHooks(args[0] === 'on', args[1]);
+    console.log(`Claude Code hooks ${args[0]} in ${path}${backup ? `\nThe file as it was: ${backup}` : ''}`);
+  },
   mcp: async () => (await import('./mcp.mjs')).serve(),
 };
 
 if (!Object.hasOwn(COMMANDS, cmd ?? '')) {
   console.log(`deskpet <command>\n\n  toggle                  open or close the launcher (bind this to a key on Wayland)
+  stream                  unfurl or roll up the thought stream
+  log <text>              add a thought to it
   say <text>              speak
   ask <text>              ask, and print the answer
   animate <name> [times]  play an animation; 0 times loops
@@ -43,6 +52,7 @@ if (!Object.hasOwn(COMMANDS, cmd ?? '')) {
   run <id>                run a launcher result (asks you first)
   post <path> <json>      any other endpoint
   state | capabilities | events
+  hooks on|off [folder]   react to Claude Code: everywhere, or in one project
   mcp                     MCP server on stdio`);
   process.exit(cmd ? 1 : 0);
 }

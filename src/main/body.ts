@@ -10,6 +10,7 @@ export class Body {
   x = 0;
   y = 0;
   flip = false;
+  onPlace: () => void = () => {};
   /** Size, where 1 is an ordinary pet. The window may stay larger for a moment while it shrinks. */
   scale = 1;
   private room = 1;
@@ -72,6 +73,7 @@ export class Body {
     const over = Math.max(0, a.x - (this.x - WIN.w / 2)) - Math.max(0, this.x + WIN.w / 2 - (a.x + a.width));
     this.tell('layout', { flip: this.flip, shift: Math.round(over), scale: this.scale, lift: Math.round(Math.min(this.tall + 6, h - 225)) });
     this.reshape();
+    this.onPlace();
   }
 
   home(): void {

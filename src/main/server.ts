@@ -3,6 +3,7 @@ import { timingSafeEqual } from 'node:crypto';
 import type { Bus } from './bus.ts';
 import { CARE_ACTIONS } from './life.ts';
 import type { AgentCommand, Result } from './launcher/launcher.ts';
+import type { HookEvent } from './sessions.ts';
 import type { Speech } from './speech.ts';
 import { ANIMATIONS, EMOTIONS, JOINTS, PROPS, parseAnimation, parsePose, type Animation, type Pose } from '../shared/rig.ts';
 
@@ -25,6 +26,9 @@ export interface Host {
   search(q: string): Promise<Result[]>;
   run(id: string, from: string, signal: AbortSignal): Promise<{ ran: boolean; reason?: string }>;
   toggleBar(): void;
+  toggleLog(): void;
+  log(from: string, kind: string, text: string): void;
+  claude(e: HookEvent): void;
   commands: Map<string, AgentCommand>;
 }
 
@@ -131,6 +135,11 @@ export class Api {
         return h.state();
       case 'GET /v1/search': return { results: (await h.search(q.get('q') ?? '')).map(({ id, title, subtitle, action }) => ({ id, title, subtitle, type: action.type })) };
       case 'POST /v1/run': return h.run(str(b.id, 'id', 2000), from, signal);
+      case 'POST /v1/stream': h.toggleLog(); return { ok: true };
+      case 'POST /v1/log': h.log(from, oneOf(b.kind ?? 'thought', ['thought', 'said', 'did', 'error', 'note'], 'kind'), str(b.text, 'text', 4000)); return { ok: true };
+      case 'POST /v1/claude':
+        h.claude({ event: str(b.event, 'event', 60), session: str(b.session, 'session', 100), cwd: opt(b.cwd), transcript: opt(b.transcript), tool: opt(b.tool), notice: opt(b.notice), at: typeof b.at === 'number' ? b.at : undefined });
+        return { ok: true };
       case 'POST /v1/bar': h.toggleBar(); return { ok: true };
       case 'GET /v1/commands': return { commands: [...h.commands.values()] };
       case 'POST /v1/commands': {
@@ -172,7 +181,7 @@ export function capabilities() {
     joints: Object.fromEntries(Object.entries(JOINTS).map(([n, [min, max, rest, about]]) => [n, { min, max, rest, about }])),
     care: CARE_ACTIONS,
     events: ['user.message', 'command.invoked', 'user.petted', 'user.dragged', 'bar.opened', 'bar.closed', 'launcher.ran', 'care', 'mood.changed', 'stage.changed', 'character.changed', 'rampage.started', 'rampage.ended', 'slept', 'woke'],
-    endpoints: ['GET /v1/state', 'GET /v1/capabilities', 'GET /v1/events', 'GET /v1/inbox', 'POST /v1/say', 'POST /v1/ask', 'POST /v1/animate', 'POST /v1/pose', 'POST /v1/stop', 'POST /v1/emotion', 'POST /v1/status', 'POST /v1/move', 'POST /v1/care', 'GET /v1/search', 'POST /v1/run', 'POST /v1/bar', 'GET|POST /v1/commands', 'DELETE /v1/commands/:id'],
+    endpoints: ['GET /v1/state', 'GET /v1/capabilities', 'GET /v1/events', 'GET /v1/inbox', 'POST /v1/say', 'POST /v1/ask', 'POST /v1/animate', 'POST /v1/pose', 'POST /v1/stop', 'POST /v1/emotion', 'POST /v1/status', 'POST /v1/move', 'POST /v1/care', 'GET /v1/search', 'POST /v1/run', 'POST /v1/bar', 'POST /v1/log', 'POST /v1/stream', 'GET|POST /v1/commands', 'DELETE /v1/commands/:id'],
   };
 }
 

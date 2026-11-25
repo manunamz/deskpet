@@ -223,10 +223,16 @@ function showBubble(b: Bubble | null): void {
 
 // --- Mouse ---
 
-let over = false;
+let over = false, nearTimer: ReturnType<typeof setTimeout> | undefined;
+$<HTMLElement>('#log').onclick = () => window.deskpet.send('log-toggle');
 function hover(e: MouseEvent): void {
   const el = document.elementFromPoint(e.clientX, e.clientY);
-  const hit = dragging || !!el?.closest('.grab, #bubble');
+  const hit = dragging || !!el?.closest('.grab, #bubble, #log');
+  if (hit) {
+    clearTimeout(nearTimer);
+    document.body.classList.add('near');
+    nearTimer = setTimeout(() => document.body.classList.remove('near'), 2500);
+  }
   if (hit !== over) { over = hit; window.deskpet.send('hit', hit); }
 }
 document.addEventListener('mousemove', hover);
@@ -267,6 +273,7 @@ on('stop', () => { active = null; held = null; emotion = null; });
 on('pose', (p: Pose, ms: number) => { held = { pose: p, until: performance.now() + ms }; });
 on('emotion', (name: string, ms: number) => { emotion = { pose: EMOTIONS[name], until: performance.now() + ms }; });
 on('status', (s: string) => { status = s; });
+on('busy', (v: boolean) => document.body.classList.toggle('busy', v));
 on('asleep', (v: boolean) => { asleep = v; });
 on('walk', (dir: number) => { walking = dir || 0; });
 on('bubble', showBubble);

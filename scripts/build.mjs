@@ -10,7 +10,7 @@ await build({
 });
 await build({
   ...shared, platform: 'browser', format: 'iife',
-  entryPoints: { pet: 'src/renderer/pet.ts', bar: 'src/renderer/bar.ts' },
+  entryPoints: { pet: 'src/renderer/pet.ts', bar: 'src/renderer/bar.ts', log: 'src/renderer/log.ts' },
   outdir: 'dist',
 });
-for (const f of ['pet.html', 'bar.html', 'pet.css', 'bar.css']) cpSync(`src/renderer/${f}`, `dist/${f}`);
+for (const f of ['pet.html', 'bar.html', 'pet.css', 'bar.css', 'log.html', 'log.css']) cpSync(`src/renderer/${f}`, `dist/${f}`);

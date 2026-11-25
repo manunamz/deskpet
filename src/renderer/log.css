@@ -1,0 +1,37 @@
+:root { --ink: #22333b; --paper: #fffaf0; --soft: #f1e9d6; --muted: #6c7a80; --pick: #cfe8bd; --warn: #b3392c; }
+@media (prefers-color-scheme: dark) { :root { --ink: #e9f0e6; --paper: #1d2a30; --soft: #2a3a41; --muted: #9db0b5; --pick: #3b5d45; --warn: #ff9d8c; } }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; font: 13px/1.45 ui-rounded, "SF Pro Rounded", Nunito, Quicksand, system-ui, sans-serif; color: var(--ink); }
+body { padding: 6px; }
+#scroll { position: relative; height: 100%; display: flex; flex-direction: column; background: var(--paper); border: 2.4px solid #22333b; border-radius: 16px; overflow: hidden; transform-origin: bottom; }
+.unfurl #scroll { animation: unfurl .28s ease-out; }
+@keyframes unfurl { from { transform: scaleY(.04); } }
+@media (prefers-reduced-motion: reduce) { .unfurl #scroll { animation: none; } }
+header { display: flex; align-items: center; gap: 6px; padding: 7px 8px; background: var(--soft); -webkit-app-region: drag; }
+nav { flex: 1; min-width: 0; display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; -webkit-app-region: no-drag; }
+nav button { flex: none; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 10px; border-radius: 9px; font-weight: 600; }
+nav button.on { background: var(--pick); }
+nav button::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: var(--muted); opacity: .45; }
+nav button.thinking::before { background: #4f9ed8; opacity: 1; }
+nav button.working::before { background: #57ab4c; opacity: 1; }
+nav button.needs::before { background: #e8683f; opacity: 1; }
+#close { padding: 2px 7px; border-radius: 8px; }
+ol { flex: 1; overflow-y: auto; list-style: none; margin: 0; padding: 8px 14px 12px; user-select: text; }
+#empty { position: absolute; inset: 40% 30px auto; text-align: center; color: var(--muted); margin: 0; }
+li { margin: 7px 0; padding-left: 22px; position: relative; overflow-wrap: anywhere; white-space: pre-wrap; }
+li::before { position: absolute; left: 0; }
+li.long:not(.open) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; cursor: pointer; }
+.thought { color: var(--muted); font-style: italic; }
+.thought::before { content: "💭"; font-style: normal; }
+.said::before { content: "💬"; }
+.did { font-size: 12px; color: var(--muted); }
+.did::before { content: "⚙"; }
+.error { color: var(--warn); font-size: 12px; }
+.error::before { content: "!"; font-weight: 800; left: 5px; }
+.note { color: var(--muted); }
+.note::before { content: "·"; left: 6px; }
+.you { font-weight: 600; background: var(--soft); border-radius: 10px; padding: 5px 10px 5px 26px; }
+.you::before { content: "›"; left: 11px; }
+#follow { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); padding: 4px 12px; background: var(--pick); border-radius: 12px; font-weight: 600; }
+#follow[hidden], #empty[hidden] { display: none; }

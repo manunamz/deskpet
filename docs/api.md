@@ -22,6 +22,13 @@ Being subscribed to `user.message` makes you the one who answers: the pet shows 
 | `POST /ask` | `{ text, choices?: up to 4, input?, timeout?: seconds }` → `{ answer }`, null if ignored |
 | `POST /status` | `{ status: "idle" \| "listening" \| "thinking" \| "working" }` |
 
+## Think aloud
+
+| | |
+|---|---|
+| `POST /log` | `{ text, kind? }` adds a line to the thought stream; kind is `thought`, `said`, `did`, `error` or `note` |
+| `POST /stream` | Unfurls it or rolls it up. It cannot be read back |
+
 ## Move
 
 | | |

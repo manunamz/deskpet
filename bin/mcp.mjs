@@ -14,6 +14,7 @@ export const TOOLS = [
   tool('pet_ask', 'Ask the user and wait. With choices they get buttons; without, they type. Answer is null if they dismiss it.', { text: S, choices: { type: 'array', items: S, maxItems: 4 }, input: B, timeout: { ...N, description: 'seconds, default 120' } }, ['text'], post('/ask')),
   tool('pet_animate', 'Play a named animation, or your own keyframes: [{t: ms, pose: {joint: value}, prop?}].', { name: S, times: { ...N, description: '0 loops until stopped' }, keyframes: { type: 'array', items: { type: 'object' } }, loop: B }, [], post('/animate')),
   tool('pet_pose', 'Hold a pose for some milliseconds.', { pose: { type: 'object' }, ms: N }, ['pose'], post('/pose')),
+  tool('pet_log', 'Add a line to the thought stream the user can unfurl: what you are thinking or doing. Quieter than pet_say.', { text: S, kind: { ...S, description: 'thought, said, did, error or note' } }, ['text'], post('/log')),
   tool('pet_stop', 'Stop the current animation and pose.', {}, [], (_a, o) => call('POST', '/stop', {}, o)),
   tool('pet_emotion', 'Set the facial expression.', { name: S, ms: N }, ['name'], post('/emotion')),
   tool('pet_status', 'Show what you are doing: idle, listening, thinking or working. Return it to idle when done.', { status: S }, ['status'], post('/status')),
