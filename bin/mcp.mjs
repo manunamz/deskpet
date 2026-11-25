@@ -10,7 +10,7 @@ let cursor;
 export const TOOLS = [
   tool('pet_state', 'How the pet is: needs, mood, growth, position, what it is doing.', {}, [], (_a, o) => call('GET', '/state', undefined, o)),
   tool('pet_capabilities', 'Lists animations, emotions, props and joints with their ranges. Read before writing a custom animation.', {}, [], (_a, o) => call('GET', '/capabilities', undefined, o)),
-  tool('pet_say', 'Speak in the bubble. Keep it short and plain. To stream, reuse an id with append:true and done:false, then finish with done:true.', { text: S, emotion: S, animation: S, voice: { ...B, description: 'Read aloud; defaults to the user setting' }, id: S, append: B, done: B }, ['text'], post('/say')),
+  tool('pet_say', 'Speak in the bubble. Keep it short and plain. To stream, reuse an id with append:true and done:false, then finish with done:true.', { text: S, emotion: S, animation: S, voice: { ...B, description: 'false keeps this one silent. It cannot turn sound on; only the user can' }, id: S, append: B, done: B }, ['text'], post('/say')),
   tool('pet_ask', 'Ask the user and wait. With choices they get buttons; without, they type. Answer is null if they dismiss it.', { text: S, choices: { type: 'array', items: S, maxItems: 4 }, input: B, timeout: { ...N, description: 'seconds, default 120' } }, ['text'], post('/ask')),
   tool('pet_animate', 'Play a named animation, or your own keyframes: [{t: ms, pose: {joint: value}, prop?}].', { name: S, times: { ...N, description: '0 loops until stopped' }, keyframes: { type: 'array', items: { type: 'object' } }, loop: B }, [], post('/animate')),
   tool('pet_pose', 'Hold a pose for some milliseconds.', { pose: { type: 'object' }, ms: N }, ['pose'], post('/pose')),

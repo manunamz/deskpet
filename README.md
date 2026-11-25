@@ -56,6 +56,20 @@ Differences: "paste to front app" only copies, `rerun` does not refresh, only th
 
 Alfred normally owns option+space. Give one of them a different key: either Alfred's, in its General settings, or Deskpet's, in `hotkeys`. Without Alfred, `scriptFilters` in settings runs scripts that print the same Script Filter JSON.
 
+## Sound
+
+Both are off until you turn them on, by right-clicking the pet or in settings. Agents cannot turn on either.
+
+**Speak aloud** (`voice`). Each character has its own voice. To recast one: `"voices": { "cat": { "name": "Karen", "rate": 170 } }`; `say -v '?'` lists what your Mac has. Linux uses espeak-ng, or spd-say.
+
+**Listen** (`listen`). Press 🎤 or option+shift+space (`listenHotkey`) and talk; it stops when you go quiet, or when you press again. [whisper.cpp](https://github.com/ggml-org/whisper.cpp) turns it into text on this computer, the recording is deleted, and the text is sent to whoever answers chat. Speech only chats: it cannot run launcher or shell commands, or answer permission questions. The microphone is open only while the button is red.
+
+    brew install whisper-cpp
+    cd ~/Library/Application\ Support/deskpet && mkdir -p models
+    curl -fL -o models/ggml-small.en.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.en.bin
+
+`whisper` in settings takes another `command` or `model`.
+
 ## Agents
 
 Deskpet serves a local HTTP API (`127.0.0.1:4747`, bearer token) and an MCP server. See [docs/api.md](docs/api.md).
@@ -85,7 +99,8 @@ When no agent is listening, chat goes to the `brain` in settings: any program th
 | `character` | `"sprig"` | |
 | `hotkeys` | `["Alt+Space", "Control+Alt+Space"]` | first free one wins |
 | `port` | `4747` | falls back to any free port; read at startup |
-| `wander`, `voice` | `true`, `false` | |
+| `wander` | `true` | |
+| `voice`, `listen` | `false`, `false` | sound out and in; see Sound |
 | `rampage` | `true` | whether a neglected dragon may grow |
 | `agentRun` | `"ask"` | `ask`, `allow` or `deny`. Shell, script, workflow and system commands always ask |
 | `brain` | `null` | `{ "command": [...], "timeoutSeconds": 45 }` |

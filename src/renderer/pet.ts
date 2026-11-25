@@ -1,6 +1,7 @@
 import { ANIMATIONS, EMOTIONS, JOINT_NAMES, REST, samplePose, type Animation, type Joint, type Pose, type Prop } from '../shared/rig.ts';
 import type { CharacterId } from '../shared/characters.ts';
 import { ART } from './art.ts';
+import { Mic } from './mic.ts';
 import type { Bubble } from '../main/speech.ts';
 
 const $ = <T extends Element>(s: string) => document.querySelector<T>(s)!;
@@ -69,7 +70,7 @@ let held: { pose: Pose; until: number } | null = null;
 let emotion: { pose: Pose; until: number } | null = null;
 let mood: Pose = {};
 let blinkAt = performance.now() + 2000;
-let talkingUntil = 0;
+let talkingUntil = 0, aloud = false;
 let shownProp: Prop = 'none';
 const pose = { ...REST };
 
@@ -118,7 +119,7 @@ function frame(now: number): boolean {
       busy = true;
     }
   }
-  if (now < talkingUntil) {
+  if (aloud || now < talkingUntil) {
     target.mouth = 0.25 + 0.4 * Math.abs(Math.sin(now / 75));
     busy = true;
   }
@@ -227,7 +228,7 @@ let over = false, nearTimer: ReturnType<typeof setTimeout> | undefined;
 $<HTMLElement>('#log').onclick = () => window.deskpet.send('log-toggle');
 function hover(e: MouseEvent): void {
   const el = document.elementFromPoint(e.clientX, e.clientY);
-  const hit = dragging || !!el?.closest('.grab, #bubble, #log');
+  const hit = dragging || !!el?.closest('.grab, #bubble, .chip');
   if (hit) {
     clearTimeout(nearTimer);
     document.body.classList.add('near');
@@ -273,6 +274,19 @@ on('stop', () => { active = null; held = null; emotion = null; });
 on('pose', (p: Pose, ms: number) => { held = { pose: p, until: performance.now() + ms }; });
 on('emotion', (name: string, ms: number) => { emotion = { pose: EMOTIONS[name], until: performance.now() + ms }; });
 on('status', (s: string) => { status = s; });
+const mic = new Mic();
+$<HTMLElement>('#mic').onclick = () => window.deskpet.send('listen');
+on('can-listen', (v: boolean) => document.body.classList.toggle('can-listen', v));
+on('talking', (v: boolean) => { aloud = v; });
+on('mic', async (what: 'start' | 'stop' | 'cancel' | 'off') => {
+  document.body.classList.toggle('listening', what === 'start' || (what === 'stop' && mic.on));
+  if (what === 'stop' || what === 'cancel') return mic.on ? mic.stop(what === 'stop') : window.deskpet.send('heard', null, undefined, true);
+  if (what !== 'start') return;
+  try {
+    const pcm = await mic.record();
+    window.deskpet.send('heard', pcm && new Uint8Array(pcm.buffer));
+  } catch (e) { window.deskpet.send('heard', null, (e as Error).message); }
+});
 on('busy', (v: boolean) => document.body.classList.toggle('busy', v));
 on('asleep', (v: boolean) => { asleep = v; });
 on('walk', (dir: number) => { walking = dir || 0; });

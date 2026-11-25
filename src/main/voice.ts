@@ -1,24 +1,61 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 
+/** A macOS voice with words per minute, and an espeak variant with speed and pitch for Linux. */
+export interface Voice { mac: [name: string, rate: number]; linux: [voice: string, speed: number, pitch: number] }
+
 let current: ChildProcess | null = null;
+let onTalk: (talking: boolean) => void = () => {};
+
+export function whenTalking(fn: (talking: boolean) => void): void { onTalk = fn; }
+export const talking = () => current !== null;
+
+/** Command lines to try in order. The voice may not be installed, so a plain one follows it. */
+export function speakers(v: Voice, platform = process.platform): [string, string[]][] {
+  if (platform === 'darwin') {
+    const rate = ['-r', String(v.mac[1]), '-f', '-'];
+    return [['say', ['-v', v.mac[0], ...rate]], ['say', rate]];
+  }
+  const espeak = ['-v', v.linux[0], '-s', String(v.linux[1]), '-p', String(v.linux[2]), '--stdin'];
+  return [['espeak-ng', espeak], ['espeak', espeak], ['spd-say', ['-e', '-w']]];
+}
+
+/** What is worth saying: no code, links or emoji, and nothing a synth would take for a command. */
+export function sayable(text: string): string {
+  return text.replace(/```[\s\S]*?```/g, ' ').replace(/https?:\/\/\S+/g, 'a link').replace(/\[\[|\]\]|[*_`#]/g, ' ')
+    .replace(/\p{Extended_Pictographic}/gu, '').replace(/\s+/g, ' ').trim().slice(0, 1500);
+}
 
 /** Text goes in on stdin, so nothing an agent says can be read as a flag. */
-export function speak(text: string): void {
+export function speak(text: string, v: Voice): void {
   hush();
-  const tries: [string, string[]][] = process.platform === 'darwin'
-    ? [['say', ['-f', '-']]]
-    : [['espeak-ng', ['--stdin']], ['espeak', ['--stdin']], ['spd-say', ['-e']]];
+  const words = sayable(text);
+  if (!words) return;
+  const tries = speakers(v);
   const next = () => {
     const t = tries.shift();
-    if (!t) return;
+    if (!t) { onTalk(false); return; }
     const child = spawn(t[0], t[1], { stdio: ['pipe', 'ignore', 'ignore'] });
     current = child;
-    child.on('error', next);
+    let over = false;
+    const done = (failed: boolean) => {
+      if (over) return;
+      over = true;
+      if (current !== child) return;
+      current = null;
+      if (failed) next(); else onTalk(false);
+    };
+    child.on('error', () => done(true));
+    child.on('close', (code) => done(code !== 0));
     child.stdin!.on('error', () => {});
-    // Speech synths read [[...]] as control codes.
-    child.stdin!.end(text.replace(/\[\[|\]\]/g, ' '));
+    child.stdin!.end(words);
   };
+  onTalk(true);
   next();
 }
 
-export function hush(): void { current?.kill(); current = null; }
+export function hush(): void {
+  const was = current;
+  current = null;
+  was?.kill();
+  if (was) onTalk(false);
+}

@@ -29,7 +29,7 @@
         "dmg"
       ],
       "extendInfo": {
-        "LSUIElement": true
+        "LSUIElement": true, "NSMicrophoneUsageDescription": "Deskpet listens only while its microphone button is lit."
       }
     },
     "linux": {

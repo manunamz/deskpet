@@ -1,8 +1,8 @@
-import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, nativeImage, screen, shell, type MenuItemConstructorOptions } from 'electron';
+import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, nativeImage, screen, session, systemPreferences, shell, type MenuItemConstructorOptions } from 'electron';
 import { spawn } from 'node:child_process';
-import { realpathSync, watchFile } from 'node:fs';
+import { existsSync, realpathSync, watchFile } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { Alfred } from './alfred/alfred.ts';
 import { Body, PET, WIN } from './body.ts';
 import { buildPrompt, runBrain, type Turn } from './brain.ts';
@@ -14,7 +14,8 @@ import { run } from './launcher/sources.ts';
 import { Api, type Host, type Status } from './server.ts';
 import { Sessions, type Kind } from './sessions.ts';
 import { Speech } from './speech.ts';
-import { hush, speak } from './voice.ts';
+import { findWhisper, RATE, transcribe } from './ears.ts';
+import { hush, speak, talking, whenTalking, type Voice } from './voice.ts';
 import { careAction, CHARACTER_IDS, characterOf, moodWord, type CharacterId } from '../shared/characters.ts';
 import { ANIMATIONS, parseDirections } from '../shared/rig.ts';
 
@@ -24,6 +25,7 @@ const LOG = { w: 400, h: 460 };
 const mac = process.platform === 'darwin';
 
 app.setPath('userData', homeDir());
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required'); // the microphone's audio graph counts as playback
 if (process.platform === 'linux') app.commandLine.appendSwitch('enable-transparent-visuals');
 if (!app.requestSingleInstanceLock()) app.quit();
 else void app.whenReady().then(start);
@@ -129,7 +131,7 @@ async function start(): Promise<void> {
     busyUntil = Date.now() + ANIMATIONS[name].keyframes.at(-1)!.t * Math.max(1, times);
     tell('animate', ANIMATIONS[name], times);
   };
-  const sayLine = (text: string) => speech.say(text);
+  const sayLine = (text: string) => petSay(text);
   const setStatus = (s: Status) => {
     clearTimeout(thinking);
     status = s;
@@ -140,7 +142,7 @@ async function start(): Promise<void> {
   const showStatus = () => {
     const a = sessions.activity;
     const ambient = life.asleep || a === 'idle' ? 'idle' : a === 'needs' ? 'listening' : a;
-    tell('status', status !== 'idle' ? status : barOpen ? 'listening' : ambient);
+    tell('status', status !== 'idle' ? status : barOpen || listening ? 'listening' : ambient);
     tell('busy', a !== 'idle');
   };
   const wake = () => {
@@ -206,7 +208,7 @@ async function start(): Promise<void> {
     clearTimeout(rampageTimer);
     if (!raging) return;
     rampageTimer = setTimeout(rampage, 4000 + Math.random() * 4000);
-    if (barOpen || body.dragging || body.walking || speech.showing?.kind === 'ask' || status !== 'idle' || Date.now() < busyUntil) return;
+    if (barOpen || listening || body.dragging || body.walking || speech.showing?.kind === 'ask' || status !== 'idle' || Date.now() < busyUntil) return;
     const a = body.area(), rages = characterOf(who).temper?.rages ?? [];
     body.goTo(a.x + Math.random() * a.width, a.y + a.height, () => {
       if (!raging) return;
@@ -220,7 +222,7 @@ async function start(): Promise<void> {
   let lastComplaint = 0;
   const wander = () => {
     setTimeout(wander, 20_000 + Math.random() * 40_000);
-    if (life.asleep || raging || barOpen || body.dragging || body.walking || speech.showing || status !== 'idle' || Date.now() < busyUntil) return;
+    if (life.asleep || raging || listening || barOpen || body.dragging || body.walking || speech.showing || status !== 'idle' || Date.now() < busyUntil) return;
     const line = characterOf(who).complaints[mood(life)];
     if (line && Date.now() - lastComplaint > 45 * 60_000) {
       lastComplaint = Date.now();
@@ -257,6 +259,71 @@ async function start(): Promise<void> {
   const needs = () => (['water', 'energy', 'joy'] as const).map((n) => `${characterOf(who).needs[n]} ${Math.round(life[n])}`).join(', ');
   const about = () => `${feeling()}; a ${characterOf(who).stages[stage(life)]}; ${needs()} out of 100`;
 
+  // --- Sound: both ways are off until someone turns them on ---
+
+  const aloud = (text: string, wanted = true) => {
+    if (!config.voice || !wanted || listening) return;
+    const mine = config.voices[who], own = characterOf(who).voice;
+    const v: Voice = raging ? { ...own, mac: ['Bad News', 180] } : mine ? { ...own, mac: [mine.name, mine.rate ?? own.mac[1]] } : own;
+    speak(text, v);
+  };
+  whenTalking((on) => tell('talking', on));
+  speech.hold = talking;
+
+  let listening = false;
+  const ears = () => {
+    const bin = findWhisper(config.whisper.command);
+    const model = isAbsolute(config.whisper.model) ? config.whisper.model : store.path(config.whisper.model);
+    return bin && existsSync(model) ? { bin, model } : null;
+  };
+  const toggleListen = async () => {
+    if (!config.listen) return;
+    if (listening) return tell('mic', 'stop');
+    if (!ears()) return void petSay('I have no ears yet. The README says how to install Whisper.', { emotion: 'worried' });
+    if (mac && !HIDDEN && !await systemPreferences.askForMediaAccess('microphone')) return void petSay('macOS will not let me use the microphone. See Privacy & Security in System Settings.', { emotion: 'worried' });
+    if (!config.listen || listening) return;
+    hush();
+    closeBar();
+    wake();
+    listening = true;
+    bus.emit('listening.started');
+    showStatus();
+    tell('mic', 'start');
+  };
+  const heard = async (pcm: Uint8Array | null, problem?: string, quietly = false) => {
+    if (!listening) return;
+    listening = false;
+    bus.emit('listening.ended');
+    tell('mic', 'off');
+    showStatus();
+    if (problem) return void petSay(`I can't hear: ${problem}`, { emotion: 'worried' });
+    const e = ears();
+    if (!pcm && !quietly && config.listen) return void petSay("I didn't hear anything.", { voice: false });
+    if (!pcm || !e || !config.listen || pcm.byteLength > RATE * 2 * 35) return;
+    const before = status;
+    setStatus('thinking');
+    const said = await transcribe(e.bin, e.model, Buffer.from(pcm)).catch((err: Error) => { petSay(err.message, { emotion: 'worried' }); return null; });
+    if (status === 'thinking') setStatus(before);
+    if (said === null) return;
+    if (!said) return void petSay("I didn't catch that.", { voice: false });
+    // Speech only ever chats. A misheard word must not be able to run anything.
+    speech.say(`“${said}”`, { id: 'heard' });
+    await chat(said);
+  };
+  const setListen = (on: boolean) => {
+    setConfig({ listen: on });
+    if (!on && listening) tell('mic', 'cancel');
+    tell('can-listen', on);
+    bindHotkey();
+    if (on && !ears()) petSay('Happy to listen, but I need Whisper first. The README says how.', { emotion: 'worried' });
+  };
+  // The only thing any window may ever ask for is sound, for the pet, while it is listening.
+  session.defaultSession.setPermissionRequestHandler((wc, permission, done, details) => {
+    const types = (details as { mediaTypes?: string[] }).mediaTypes ?? [];
+    done(permission === 'media' && wc === petWin.webContents && listening && config.listen && types.every((t) => t === 'audio'));
+  });
+  session.defaultSession.setPermissionCheckHandler((wc, permission) => permission === 'media' && wc === petWin.webContents && listening && config.listen);
+
   // --- Talking ---
 
   const petSay = (text: string, o: { from?: string; voice?: boolean; emotion?: string; animation?: string } = {}) => speech.say(text, {
@@ -264,7 +331,7 @@ async function start(): Promise<void> {
     onShow: () => {
       if (o.emotion) tell('emotion', o.emotion, 8000);
       if (o.animation) play(o.animation);
-      if (o.voice ?? config.voice) speak(text);
+      aloud(text, o.voice);
     },
   });
   const remember = (who: Turn['who'], text: string) => {
@@ -295,6 +362,7 @@ async function start(): Promise<void> {
       const d = parseDirections(raw);
       remember('pet', d.text);
       jot('said', d.text);
+      speech.answer('heard', null); // the echo of what was said makes way
       petSay(d.text || '…', d);
     } catch (e) {
       petSay(`My brain tripped: ${(e as Error).message}`, { emotion: 'worried' });
@@ -366,7 +434,6 @@ async function start(): Promise<void> {
         else if (a.name === 'log') toggleLog();
         else if (a.name === 'home') { wake(); body.home(); }
         else if (a.name === 'wander') { setConfig({ wander: !config.wander }); sayLine(config.wander ? 'Off I go, then.' : 'Staying put.'); }
-        else if (a.name === 'voice') { setConfig({ voice: !config.voice }); if (!config.voice) hush(); petSay(config.voice ? 'Can you hear me?' : 'Whispering from now on.'); }
         else if (a.name === 'settings') await shell.openPath(store.path('config.json'));
         else if (a.name === 'quit') app.quit();
       }
@@ -444,16 +511,25 @@ async function start(): Promise<void> {
     const won = config.hotkeys.find((k) => { try { return globalShortcut.register(k, toggleBar); } catch { return false; } });
     if (!won) sayLine('Every hotkey I know is taken. Pick one in settings, or click me twice.');
     else if (won !== config.hotkeys[0]) sayLine(`${config.hotkeys[0]} is taken, so I'm on ${won}.`);
+    if (config.listen) {
+      let bound = false;
+      try { bound = globalShortcut.register(config.listenHotkey, () => void toggleListen()); } catch { /* not a key */ }
+      if (!bound) sayLine(`${config.listenHotkey} is taken, so press my microphone button to talk.`);
+    }
   };
   watchFile(store.path('config.json'), { interval: 2000 }, () => {
-    const keys = config.hotkeys.join();
+    const keyed = () => [...config.hotkeys, config.listen, config.listenHotkey].join();
+    const keys = keyed();
     const next = store.loadConfig();
     configError = next.error;
     if (next.error) return void petSay(`I can't read my settings: ${next.error}`, { emotion: 'worried' });
     config = next.config;
     become();
     tick();
-    if (config.hotkeys.join() !== keys) bindHotkey();
+    if (keyed() !== keys) bindHotkey();
+    tell('can-listen', config.listen);
+    if (!config.listen && listening) tell('mic', 'cancel');
+    if (!config.voice) hush();
   });
 
   // --- Agents ---
@@ -472,13 +548,14 @@ async function start(): Promise<void> {
     say: (o) => {
       wake();
       if (status === 'thinking') setStatus('idle');
+      speech.answer('heard', null);
       if (o.done === undefined) { remember('pet', o.text); sessions.note(`agent:${o.from}`, o.from, 'said', o.text); }
       return speech.say(o.text, {
         id: o.id, append: o.append, done: o.done, from: o.from,
         onShow: () => {
           if (o.emotion) tell('emotion', o.emotion, 8000);
           if (o.animation) play(o.animation);
-          if (o.done === undefined && (o.voice ?? config.voice)) speak(o.text);
+          if (o.done === undefined) aloud(o.text, o.voice);
         },
       });
     },
@@ -514,6 +591,8 @@ async function start(): Promise<void> {
   on('petted', () => { if (life.asleep) wake(); else doCare('pet'); bus.emit('user.petted'); });
   on('open', toggleBar);
   on('log-toggle', toggleLog);
+  on('listen', () => void toggleListen());
+  on('heard', (pcm: Uint8Array | null, problem?: string, quietly?: boolean) => void heard(pcm, problem, quietly));
   on('log-close', closeLog);
   on('answer', (id: string, answer: string | null) => speech.answer(id, answer));
   on('dismiss', () => { speech.dismiss(); hush(); });
@@ -548,7 +627,8 @@ async function start(): Promise<void> {
         item(characterOf(who).temper!.taunt, { type: 'taunt' }),
       ] : []),
       { label: 'Wander', type: 'checkbox', checked: config.wander, click: () => setConfig({ wander: !config.wander }) },
-      { label: 'Speak aloud', type: 'checkbox', checked: config.voice, click: () => setConfig({ voice: !config.voice }) },
+      { label: 'Speak aloud', type: 'checkbox', checked: config.voice, click: () => { setConfig({ voice: !config.voice }); if (config.voice) petSay('Hello! Can you hear me?'); else hush(); } },
+      { label: 'Listen to me (microphone)', type: 'checkbox', checked: config.listen, click: () => setListen(!config.listen) },
       item('Settings…', { type: 'pet', name: 'settings' }), { type: 'separator' }, item('Quit', { type: 'pet', name: 'quit' }),
     ];
   }
@@ -562,6 +642,7 @@ async function start(): Promise<void> {
   if (!HIDDEN) petWin.showInactive();
   if (mac) petWin.setIgnoreMouseEvents(true, { forward: true });
   tell('character', who);
+  tell('can-listen', config.listen);
   body.place();
   tick();
   setInterval(tick, 20_000);

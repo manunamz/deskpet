@@ -17,7 +17,7 @@ Being subscribed to `user.message` makes you the one who answers: the pet shows 
 
 | | |
 |---|---|
-| `POST /say` | `{ text, emotion?, animation?, voice? }` |
+| `POST /say` | `{ text, emotion?, animation?, voice? }`. `voice: false` keeps it silent; sound itself is the user's to turn on |
 | | To stream: `{ text, done: false }` returns `id`; then `{ id, text, append: true, done: false }`; finish with `done: true` |
 | `POST /ask` | `{ text, choices?: up to 4, input?, timeout?: seconds }` → `{ answer }`, null if ignored |
 | `POST /status` | `{ status: "idle" \| "listening" \| "thinking" \| "working" }` |

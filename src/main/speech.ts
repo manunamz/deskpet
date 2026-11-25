@@ -27,6 +27,8 @@ export class Speech {
   private n = 0;
   private show: (b: Bubble | null) => void;
   private pace: number;
+  /** While this says so, a bubble stays up past its time. */
+  hold: () => boolean = () => false;
 
   constructor(show: (b: Bubble | null) => void, pace = 1) {
     this.show = show;
@@ -91,7 +93,11 @@ export class Speech {
     const c = this.current;
     if (!c) return;
     const ms = c.kind === 'ask' ? c.timeout : c.open ? STALLED : Math.min(30_000, 2200 + c.text.length * 70);
-    this.timer = setTimeout(() => this.answer(c.id, null), ms * this.pace);
+    const expire = () => {
+      if (c.kind === 'say' && this.hold()) this.timer = setTimeout(expire, 400);
+      else this.answer(c.id, null);
+    };
+    this.timer = setTimeout(expire, ms * this.pace);
   }
 }
 

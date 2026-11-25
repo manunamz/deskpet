@@ -12,7 +12,14 @@ export interface Config {
   hotkeys: string[];
   port: number;
   wander: boolean;
+  /** Read the pet's words aloud. */
   voice: boolean;
+  /** Your own choice of macOS voice and words per minute, by character. */
+  voices: Partial<Record<CharacterId, { name: string; rate?: number }>>;
+  /** Let the pet use the microphone, when you press its button or the hotkey. */
+  listen: boolean;
+  listenHotkey: string;
+  whisper: { command: string; model: string };
   /** Whether a neglected dragon may outgrow its window. */
   rampage: boolean;
   /** What happens when an agent asks to open or run something. */
@@ -34,6 +41,10 @@ export const DEFAULTS: Config = {
   port: 4747,
   wander: true,
   voice: false,
+  voices: {},
+  listen: false,
+  listenHotkey: 'Alt+Shift+Space',
+  whisper: { command: 'whisper-cli', model: 'models/ggml-small.en.bin' },
   rampage: true,
   agentRun: 'ask',
   brain: null,
@@ -90,7 +101,8 @@ export class Store {
     try {
       const user = JSON.parse(readFileSync(path, 'utf8')) as Partial<Config>;
       if (user.character !== undefined && !isCharacter(user.character)) throw new Error(`there is no character called ${user.character}`);
-      return { config: { ...DEFAULTS, ...user } };
+      // Sound has to be turned on on purpose; nothing but a plain true counts.
+      return { config: { ...DEFAULTS, ...user, voice: user.voice === true, listen: user.listen === true } };
     } catch (e) { return { config: { ...DEFAULTS }, error: (e as Error).message }; }
   }
   token(): string {

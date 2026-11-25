@@ -24,6 +24,10 @@ body.flip #bubble::after { bottom: auto; top: -8.5px; transform: rotate(225deg);
 #buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 button { font: inherit; font-weight: 600; padding: 3px 11px; border: 2px solid var(--ink); border-radius: 9px; background: #fff; color: var(--ink); cursor: pointer; }
 #buttons button:first-child { background: var(--leaf-lit); }
-#log { position: absolute; z-index: 1; left: calc(50% + 44px); bottom: 4px; width: 29px; height: 29px; padding: 0; border-radius: 50%; background: var(--paper); font-size: 14px; line-height: 1; opacity: 0; pointer-events: none; transition: opacity .15s; }
-body.flip #log { bottom: auto; top: 158px; }
-body.near #log, body.busy #log { opacity: 1; pointer-events: auto; }
+.chip { position: absolute; z-index: 1; left: calc(50% + 44px); bottom: 4px; width: 29px; height: 29px; padding: 0; border-radius: 50%; background: var(--paper); font-size: 14px; line-height: 1; opacity: 0; pointer-events: none; transition: opacity .15s; }
+#mic { left: calc(50% - 73px); display: none; }
+body.can-listen #mic { display: block; }
+body.flip .chip { bottom: auto; top: 158px; }
+body.near .chip, body.busy #log, body.listening #mic { opacity: 1; pointer-events: auto; }
+body.listening #mic { background: #ef6f5c; animation: pulse 1s infinite alternate; }
+@keyframes pulse { to { box-shadow: 0 0 0 6px rgb(239 111 92 / .35); } }

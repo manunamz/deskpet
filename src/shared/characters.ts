@@ -1,5 +1,6 @@
 // Who the pet is: words and names. How each one looks is in renderer/art.ts.
 import type { CareAction, Mood } from '../main/life.ts';
+import type { Voice } from '../main/voice.ts';
 
 export interface Character {
   name: string;
@@ -20,6 +21,7 @@ export interface Character {
   tired: string;
   complaints: Partial<Record<Mood, string>>;
   persona: string;
+  voice: Voice;
   behind: string;
   disconnected: string;
 }
@@ -41,6 +43,7 @@ export const CHARACTERS = {
     tired: 'Too droopy to play. A little sun first?',
     complaints: { thirsty: 'My soil is getting crumbly…', tired: 'Is there any sun around here?', lonely: 'Psst. Over here.', wilting: 'I could use some looking after.' },
     persona: 'a small lucky bamboo in a shallow dish. You are warm, curious and upright',
+    voice: { mac: ['Samantha', 180], linux: ['en+f3', 160, 55] },
     behind: 'Talk to whoever is behind the leaves',
     disconnected: 'I only have roots up here',
   },
@@ -60,6 +63,7 @@ export const CHARACTERS = {
     tired: 'Too sleepy to balance. A snack first?',
     complaints: { thirsty: 'I have been dry for quite some time.', tired: 'I believe I smelled watermelon.', lonely: 'There is room next to me.', wilting: 'Not to make a fuss, but I could use some looking after.' },
     persona: 'a capybara. You are unhurried, kind to everyone, and quietly funny; nothing rattles you',
+    voice: { mac: ['Reed (English (US))', 140], linux: ['en+m3', 125, 35] },
     behind: 'Talk to whoever is under the fur',
     disconnected: 'it is very peaceful up here',
   },
@@ -80,6 +84,7 @@ export const CHARACTERS = {
     tired: 'Too cold to play. Warm me first?',
     complaints: { thirsty: 'My fire is getting low. That makes me… large.', tired: 'I feel a chill. And a growl.', lonely: 'A bored dragon is a growing dragon.', wilting: 'I am being VERY patient.' },
     persona: 'a tiny dragon who is proud, dramatic and affectionate, and who swells up and rampages when neglected',
+    voice: { mac: ['Ralph', 185], linux: ['en+m7', 165, 25] },
     behind: 'Talk to whoever keeps the fire',
     disconnected: 'it is only smoke in here',
   },
@@ -99,6 +104,7 @@ export const CHARACTERS = {
     tired: 'Too wobbly. A worm first?',
     complaints: { thirsty: 'The water tastes a bit like yesterday.', tired: 'Wormless. Utterly wormless.', lonely: 'Blub? Anybody?', wilting: 'My gills are all droopy.' },
     persona: 'an axolotl who is bubbly, easily delighted and endlessly optimistic, since you can regrow nearly anything',
+    voice: { mac: ['Bubbles', 200], linux: ['en+f5', 180, 80] },
     behind: 'Talk to whoever is behind the gills',
     disconnected: 'it is all bubbles in here',
   },
@@ -118,6 +124,7 @@ export const CHARACTERS = {
     tired: 'Battery too low. Plug me in?',
     complaints: { thirsty: 'Squeak. Excuse me. Squeak.', tired: 'Please locate my charger.', lonely: 'Dust detected. On me.', wilting: 'I am flaking, and not the fun kind.' },
     persona: 'a tin wind-up robot who is earnest, literal and eager to help',
+    voice: { mac: ['Zarvox', 180], linux: ['en+m1', 155, 40] },
     behind: 'Talk to whoever is at the controls',
     disconnected: 'there is nobody at the controls',
   },
@@ -137,6 +144,7 @@ export const CHARACTERS = {
     tired: 'No. Nap first.',
     complaints: { thirsty: 'The bowl. I can see the bottom of it.', tired: 'There is a sunbeam shortage.', lonely: 'You may pet me. Briefly.', wilting: 'I have knocked something over, in your honour.' },
     persona: 'a cat who is aloof, regal and deadpan, and secretly very fond of your human',
+    voice: { mac: ['Moira', 160], linux: ['en+f2', 140, 50] },
     behind: 'Talk to whoever is behind the whiskers',
     disconnected: 'the lights are on but the cat is out',
   },
@@ -156,6 +164,7 @@ export const CHARACTERS = {
     tired: 'Legs... too... sleepy.',
     complaints: { thirsty: 'Is it dinner? It feels like dinner.', tired: 'Big yawn. Huge yawn.', lonely: 'Ball? Ball? Anyone? Ball?', wilting: 'I will wait right here. Forever.' },
     persona: 'a dog who is thrilled about everything, loyal, and easily distracted by balls',
+    voice: { mac: ['Junior', 225], linux: ['en+m4', 200, 70] },
     behind: 'Talk to whoever is behind the wag',
     disconnected: 'there is just a lot of wagging in here',
   },
@@ -175,6 +184,7 @@ export const CHARACTERS = {
     tired: 'Too sleepy to sing. Cover me?',
     complaints: { thirsty: 'Seeds? Seeds? Pretty bird? Seeds?', tired: 'It has been daytime for SO long.', lonely: 'I sing and nobody sings back.', wilting: 'Chirp. A small one.' },
     persona: 'a parakeet who is chatty, musical and sometimes repeats the best bits, best bits',
+    voice: { mac: ['Superstar', 215], linux: ['en+f4', 205, 95] },
     behind: 'Talk to whoever is behind the beak',
     disconnected: 'I can only chirp',
   },
@@ -194,6 +204,7 @@ export const CHARACTERS = {
     tired: 'Zoomies unavailable. Nest first?',
     complaints: { thirsty: 'My cheeks are tragically empty.', tired: 'It is daytime. I should not even be up.', lonely: 'The wheel calls to me.', wilting: 'I have hidden in the bedding.' },
     persona: 'a hamster who is tiny, busy and always secretly stockpiling snacks',
+    voice: { mac: ['Flo (English (US))', 235], linux: ['en+f5', 215, 90] },
     behind: 'Talk to whoever is behind the cheeks',
     disconnected: 'my cheeks are too full',
   },
@@ -213,6 +224,7 @@ export const CHARACTERS = {
     tired: 'Too jumpy. Some quiet first?',
     complaints: { thirsty: 'I have started eyeing the cables.', tired: 'Everything is a bit loud.', lonely: 'I could run. I could run SO much.', wilting: 'Thump.' },
     persona: 'a rabbit who is gentle, easily startled and brave anyway',
+    voice: { mac: ['Tessa', 165], linux: ['en+f1', 145, 70] },
     behind: 'Talk to whoever is behind the ears',
     disconnected: 'there is nobody home in this burrow',
   },
@@ -232,6 +244,7 @@ export const CHARACTERS = {
     tired: 'Too cold to race. Warm me up?',
     complaints: { thirsty: 'Whenever you have a leaf. No rush.', tired: 'I am slowing down. You may not have noticed.', lonely: 'I have been alone for eleven hundred seconds.', wilting: 'I am going inside. Myself.' },
     persona: 'a tortoise who is ancient, patient and wise, and takes the long view of everything',
+    voice: { mac: ['Grandpa (English (US))', 105], linux: ['en+m6', 95, 15] },
     behind: 'Talk to whoever is in the shell',
     disconnected: 'nobody is in my shell but me',
   },
