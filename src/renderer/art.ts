@@ -17,52 +17,59 @@ export interface Art {
   mouth: number;
 }
 
-/** A flat cloud of foliage, the way bonsai are clipped. */
-const cloud = (x: number, y: number, w: number) => {
-  const n = (...v: number[]) => v.map((k) => (k * w).toFixed(1)).join(' ');
-  return `<path class="line" fill="var(--leaf)" d="M${x - w} ${y}c${n(-0.1, -0.3, 0.2, -0.5, 0.45, -0.42)}c${n(0.15, -0.35, 0.75, -0.35, 0.9, -0.02)}c${n(0.35, -0.1, 0.75, 0.1, 0.65, 0.44)}q${n(-0.5, 0.2, -1, 0.12)}t${n(-1, -0.12)}z"/>` +
-    `<path fill="none" stroke="var(--leaf-lit)" stroke-width="3" stroke-linecap="round" d="M${x - w * 0.55} ${y - w * 0.18}q${n(0.15, -0.14, 0.35, -0.1)}M${x - w * 0.02} ${y - w * 0.4}q${n(0.2, -0.1, 0.38, 0.02)}M${x + w * 0.4} ${y - w * 0.06}q${n(0.15, -0.08, 0.28, 0)}"/>`;
-};
-const branch = (d: string, w = 6) => `<path fill="none" stroke="var(--ink)" stroke-width="${w + 4.8}" stroke-linecap="round" d="${d}"/><path fill="none" stroke="var(--bark)" stroke-width="${w}" stroke-linecap="round" d="${d}"/>`;
+const blade = (x: number, y: number, turn: number, size = 1, fill = 'var(--leaf)') =>
+  `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${size})"><path class="line" fill="${fill}" d="M0 2C-8-8-7-25 1-42 7-25 8-8 0 2Z"/><path fill="none" stroke="var(--leaf-lit)" stroke-width="2" stroke-linecap="round" d="M0-6q1-12 1-22"/></g>`;
+/** A straight, jointed, flat-cut stalk standing in the dish. */
+const stalk = (x: number, top: number, w: number, joints: number[]) =>
+  `<path class="line" fill="var(--cane)" d="M${x - w / 2} ${top}V158H${x + w / 2}V${top}z"/>` +
+  `<path fill="none" stroke="var(--cane-lit)" stroke-width="${w * 0.16}" stroke-linecap="round" d="M${x - w * 0.27} ${top + 9}V148"/>` +
+  joints.map((y) => `<rect class="line" x="${x - w / 2 - 2}" y="${y - 2.5}" width="${w + 4}" height="5" rx="2.5" fill="var(--cane-dark)"/>`).join('') +
+  `<ellipse class="line" cx="${x}" cy="${top}" rx="${w / 2}" ry="${Math.max(3, w * 0.12)}" fill="var(--cane-cut)"/>`;
+const tuft = (x: number, y: number, size: number) => blade(x, y, -62, size * 0.85) + blade(x, y, 58, size * 0.85) + blade(x, y, -22, size) + blade(x, y, 24, size * 0.95);
+const ribbon = (fill: string) => `<rect class="line" x="50" y="142" width="50" height="7" rx="2" fill="${fill}"/><path class="line" fill="${fill}" d="M75 145l-13-7v14zM75 145l13-7v14z"/><circle class="line" cx="75" cy="145" r="4" fill="${fill}"/>`;
+
 const leaf = (x: number, y: number, turn: number, s = 1) =>
   `<path class="line" fill="var(--leaf)" transform="translate(${x} ${y}) rotate(${turn}) scale(${s})" d="M0 0C-13-8-12-25 0-35 12-25 13-8 0 0Z"/>`;
 const bloom = (x: number, y: number) => `<g transform="translate(${x} ${y})">${[0, 72, 144, 216, 288].map((a) => `<circle cx="0" cy="-3.6" r="3" fill="var(--bloom)" transform="rotate(${a})"/>`).join('')}<circle r="2" fill="#ffe08a"/></g>`;
 
-// The trunk is open at the top, so it runs on into the part that sways.
-const TRUNK = '<path class="line" fill="var(--bark)" d="M56 100q2 20-4 36-5 11-17 20h80q-12-9-17-20-6-16-2-36"/><path fill="none" stroke="var(--bark-dark)" stroke-width="2.4" stroke-linecap="round" d="M50 148q5-4 7-9M100 148q-5-4-7-9M68 154q2-5 1-9M83 154q-2-5-1-9"/><path fill="none" stroke="var(--bark-lit)" stroke-width="3" stroke-linecap="round" d="M61 102q1 6 0 10"/>';
-const BULB = '<path class="line" fill="var(--sprout)" d="M75 90c20 0 28 24 28 44 0 9-3 16-7 20H54c-4-4-7-11-7-20 0-20 8-44 28-44z"/><path fill="none" stroke="var(--sprout-lit)" stroke-width="4" stroke-linecap="round" d="M55 124q2-14 8-21"/>';
+const branch = (d: string, w: number) => `<path fill="none" stroke="var(--ink)" stroke-width="${w + 4.8}" stroke-linecap="round" d="${d}"/><path fill="none" stroke="var(--cane)" stroke-width="${w}" stroke-linecap="round" d="${d}"/>`;
 
 const sprig: Art = {
   svg: `
   <g id="legL"><path class="line" fill="var(--bark)" d="M58 166q3 9-2 12-9 1-10 6h20q4-10 4-18z"/></g>
   <g id="legR"><path class="line" fill="var(--bark)" d="M92 166q-3 9 2 12 9 1 10 6H84q-4-10-4-18z"/></g>
+  <g id="body" class="grab core"></g>
   <g id="plant" class="grab"></g>
-  <g id="body" class="grab"></g>
   <g class="grab">
     <path fill="none" stroke="var(--ink)" stroke-width="8" stroke-linecap="round" d="M34 156q41-8 82 0"/><path fill="none" stroke="var(--leaf-lit)" stroke-width="4" stroke-linecap="round" d="M34 156q41-8 82 0"/>
     <path class="line" fill="var(--pot)" d="M30 173h14v6H32zM106 173h14l-2 6h-12z"/>
     <path class="line" fill="var(--pot)" d="M24 160h102l-7 13q-1 2-4 2H35q-3 0-4-2z"/>
     <rect class="line" x="20" y="155" width="110" height="7" rx="3" fill="var(--pot-lit)"/>
     <path fill="none" stroke="var(--pot-lit)" stroke-width="2.4" stroke-linecap="round" d="M44 168h26"/>
-    <g id="armL"><path class="line" fill="none" d="M0 0q-4 12 0 20" style="stroke-width:6"/>${leaf(0, 17, 180, 0.6)}</g>
-    <g id="armR"><path class="line" fill="none" d="M0 0q4 12 0 20" style="stroke-width:6"/>${leaf(0, 17, 180, 0.6)}</g>
-    <circle id="blushL" cx="59" cy="132" r="4.5" fill="#f2836b"/><circle id="blushR" cx="92" cy="132" r="4.5" fill="#f2836b"/>
+    <g id="armL">${branch('M0 0q-4 9-1 15', 4)}${blade(-1, 14, 190, 0.5)}${blade(-1, 14, 238, 0.36)}</g>
+    <g id="armR">${branch('M0 0q4 9 1 15', 4)}${blade(1, 14, 170, 0.5)}${blade(1, 14, 122, 0.36)}</g>
+    <circle id="blushL" cx="59" cy="130" r="4.5" fill="#f2836b"/><circle id="blushR" cx="91" cy="130" r="4.5" fill="#f2836b"/>
   </g>`,
-  bodies: [BULB, TRUNK, TRUNK, TRUNK],
+  bodies: [
+    stalk(75, 98, 42, [150]),
+    stalk(108, 84, 15, [104, 130]) + tuft(108, 84, 0.5) + stalk(75, 92, 44, [104]),
+    stalk(42, 62, 16, [82, 108, 134]) + tuft(42, 62, 0.6) + stalk(109, 82, 16, [102, 128]) + tuft(109, 82, 0.5) + stalk(75, 88, 44, [102]) + ribbon('#e2574c'),
+    stalk(48, 50, 15, [70, 96, 122]) + tuft(48, 50, 0.62) + stalk(102, 32, 15, [54, 82, 110]) + tuft(102, 32, 0.62) +
+      stalk(32, 92, 15, [112, 136]) + tuft(32, 92, 0.48) + stalk(119, 74, 15, [94, 122]) + tuft(119, 74, 0.5) + stalk(75, 88, 44, [102]) + ribbon('#e2574c'),
+  ],
   stages: [
-    leaf(73, 96, -44, 1.25) + leaf(77, 96, 42, 1.1),
-    '<path class="line" fill="var(--bark)" d="M58 114L56 100Q57 88 68 80L80 78Q88 88 96 100L94 114"/>' + branch('M64 88q-12-2-20-8', 4) + cloud(40, 80, 17) + cloud(78, 76, 26),
-    '<path class="line" fill="var(--bark)" d="M58 114L56 100Q51 89 62 78Q70 70 66 56L78 52Q88 68 84 80Q84 90 96 100L94 114"/>' + branch('M60 84q-14 0-24-8', 5) + branch('M84 78q14-2 22-10', 5) + cloud(32, 78, 21) + cloud(112, 70, 21) + cloud(70, 54, 28),
-    '<path class="line" fill="var(--bark)" d="M58 114L56 100Q49 90 60 80Q74 66 62 42L76 36Q94 60 85 78Q84 90 96 100L94 114"/><path fill="none" stroke="var(--bark-dark)" stroke-width="2.4" stroke-linecap="round" d="M66 92q2-8 8-14M78 58q2 6 0 12"/>' + branch('M62 84q-16 2-28-6', 6) + branch('M85 76q16 0 26-10', 6) + branch('M70 54q-10-2-18-8', 4) +
-      cloud(27, 80, 25) + cloud(118, 68, 25) + cloud(44, 48, 19) + cloud(80, 34, 31) + bloom(16, 74) + bloom(38, 76) + bloom(108, 62) + bloom(130, 66) + bloom(42, 43) + bloom(70, 26) + bloom(94, 30),
+    blade(75, 98, -28, 0.8) + blade(75, 98, 26, 0.95),
+    blade(75, 92, -52, 0.8) + blade(75, 92, 48, 0.8) + blade(75, 92, -4, 1),
+    blade(75, 88, -64, 0.8) + blade(75, 88, 62, 0.75) + blade(75, 88, -26, 1) + blade(75, 88, 22, 1.05),
+    blade(75, 88, -68, 0.8) + blade(75, 88, 66, 0.8) + blade(75, 88, -34, 0.95) + blade(75, 88, 34, 0.95) + blade(75, 88, 0, 1.1),
   ],
   sizes: [0.85, 0.92, 1, 1],
-  crown: 96,
+  crown: 92,
   legs: ['58 168', '92 168'],
-  arms: ['54 132', '97 132'],
-  eyes: [[65.5, 120], [85.5, 120]],
+  arms: ['54 130', '96 130'],
+  eyes: [[65, 118], [85, 118]],
   eye: '<ellipse rx="7" ry="8.4" fill="#fffaf0"/><circle class="pupil" r="4.4" fill="var(--face)"/><circle class="pupil" cx="1.5" cy="-1.7" r="1.5" fill="#fff"/>',
-  mouth: 135,
+  mouth: 132,
 };
 
 const yuzu = (x: number, y: number, r: number) =>

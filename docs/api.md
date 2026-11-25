@@ -49,4 +49,4 @@ Being subscribed to `user.message` makes you the one who answers: the pet shows 
 
 ## MCP
 
-`node bin/sprig.mjs mcp` exposes all of this as tools. To be the pet, call `pet_wait_for_user` in a loop and answer with `pet_say`.
+`node bin/deskpet.mjs mcp` exposes all of this as tools. To be the pet, call `pet_wait_for_user` in a loop and answer with `pet_say`.

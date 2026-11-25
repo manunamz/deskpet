@@ -20,7 +20,7 @@ function setMode(m: Mode): void {
 async function search(): Promise<void> {
   const turn = ++asked;
   const query = input.value;
-  const found: Result[] = mode === 'search' ? await window.sprig.invoke('search', query) : [];
+  const found: Result[] = mode === 'search' ? await window.deskpet.invoke('search', query) : [];
   if (turn !== asked) return; // a newer keystroke is already being answered
   results = found;
   shownFor = query;
@@ -51,7 +51,7 @@ function render(): void {
 async function paintIcon(el: HTMLElement, path: string): Promise<void> {
   if (!icons.has(path)) {
     if (icons.size > 500) icons.clear();
-    icons.set(path, await window.sprig.invoke('icon', path));
+    icons.set(path, await window.deskpet.invoke('icon', path));
   }
   const src = icons.get(path);
   if (!src) return;
@@ -69,12 +69,12 @@ function pick(i: number, alt: boolean): void {
   if (!r) return;
   if (r.action.type === 'fill' && !alt) { input.value = r.action.query; void search(); return; }
   if (r.action.type === 'chat' && !r.action.text) { input.value = ''; setMode('chat'); return; }
-  window.sprig.send('run', r.id, alt);
+  window.deskpet.send('run', r.id, alt);
 }
 
 async function enter(alt: boolean): Promise<void> {
   if (mode !== 'search') {
-    if (input.value.trim()) window.sprig.send('submit', input.value.trim());
+    if (input.value.trim()) window.deskpet.send('submit', input.value.trim());
     return;
   }
   // Fast typists press Enter before results land; never run a stale one.
@@ -87,7 +87,7 @@ document.addEventListener('keydown', (e) => {
   if (e.isComposing) return;
   const n = results.length;
   const digit = (mac ? e.metaKey : e.altKey) && /^[1-9]$/.test(e.key) ? Number(e.key) : 0;
-  if (e.key === 'Escape') window.sprig.send('close');
+  if (e.key === 'Escape') window.deskpet.send('close');
   else if (e.key === 'Enter') void enter(e.metaKey || e.ctrlKey);
   else if (digit) pick(digit - 1, false);
   else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && n) {
@@ -99,9 +99,9 @@ document.addEventListener('keydown', (e) => {
   else return;
   e.preventDefault();
 });
-document.addEventListener('mousedown', (e) => { if (!panel.contains(e.target as Node)) window.sprig.send('close'); else if (e.target !== input) e.preventDefault(); });
+document.addEventListener('mousedown', (e) => { if (!panel.contains(e.target as Node)) window.deskpet.send('close'); else if (e.target !== input) e.preventDefault(); });
 
-window.sprig.on('open', (o: { mode: Mode; prompt: string; name: string; glyph: string; above: boolean; tail: number }) => {
+window.deskpet.on('open', (o: { mode: Mode; prompt: string; name: string; glyph: string; above: boolean; tail: number }) => {
   LOOK.search[0] = o.glyph;
   LOOK.chat[1] = `Say something to ${o.name}`;
   above = o.above;

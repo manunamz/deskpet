@@ -48,7 +48,7 @@ export const SYSTEM: Record<string, { title: string; mac?: string[]; linux?: str
 
 const petItems = (c: Character): [string, string, string][] => [
   ['talk', `Talk to ${c.name}`, '💬'], ['status', `How is ${c.name}?`, c.glyph], ['home', `Send ${c.name} home`, '🏠'],
-  ['wander', 'Toggle wandering', '👣'], ['voice', 'Toggle voice', '🔊'], ['settings', 'Edit Sprig settings', '⚙️'], ['quit', 'Quit Sprig', '👋'],
+  ['wander', 'Toggle wandering', '👣'], ['voice', 'Toggle voice', '🔊'], ['settings', 'Edit Deskpet settings', '⚙️'], ['quit', 'Quit Deskpet', '👋'],
 ];
 const ALFRED_APPS = ['/Applications/Alfred 5.app', '/Applications/Alfred 4.app', '/Applications/Alfred.app'];
 

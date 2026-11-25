@@ -1,7 +1,7 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { isCharacter, type CharacterId } from '../shared/characters.ts';
 
 export interface ScriptFilter { keyword: string; title?: string; command: string[]; run?: 'open' | 'copy' | 'say' | string[] }
@@ -46,9 +46,20 @@ export const DEFAULTS: Config = {
 };
 
 export function homeDir(): string {
-  if (process.env.SPRIG_HOME) return process.env.SPRIG_HOME;
-  if (process.platform === 'darwin') return join(homedir(), 'Library/Application Support/sprig');
-  return join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'sprig');
+  if (process.env.DESKPET_HOME) return process.env.DESKPET_HOME;
+  if (process.platform === 'darwin') return join(homedir(), 'Library/Application Support/deskpet');
+  return join(process.env.XDG_CONFIG_HOME || join(homedir(), '.config'), 'deskpet');
+}
+
+export function oldHomeDir(): string { return join(dirname(homeDir()), 'sprig'); }
+
+/** Deskpet used to be called Sprig. The first run brings the old pets along and leaves the originals be. */
+export function adopt(from: string, to: string): void {
+  if (existsSync(join(to, 'config.json')) || !existsSync(join(from, 'config.json'))) return;
+  mkdirSync(to, { recursive: true, mode: 0o700 });
+  // config.json goes last, so an interrupted copy starts over.
+  const mine = readdirSync(from).filter((f) => /^(life(-\w+)?|usage|place)\.json$|^token$/.test(f));
+  for (const f of [...mine, 'config.json']) copyFileSync(join(from, f), join(to, f));
 }
 
 export class Store {

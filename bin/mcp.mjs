@@ -44,7 +44,7 @@ export function serve(input = process.stdin, output = process.stdout) {
     if (m.method === 'initialize') {
       name = m.params?.clientInfo?.name ?? name;
       const asked = m.params?.protocolVersion;
-      return send({ id: m.id, result: { protocolVersion: VERSIONS.includes(asked) ? asked : VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: 'sprig', version: '0.1.0' } } });
+      return send({ id: m.id, result: { protocolVersion: VERSIONS.includes(asked) ? asked : VERSIONS[0], capabilities: { tools: {} }, serverInfo: { name: 'deskpet', version: '0.1.0' } } });
     }
     if (m.method === 'ping') return send({ id: m.id, result: {} });
     if (m.method === 'tools/list') return send({ id: m.id, result: { tools: TOOLS.map(({ run, ...t }) => t) } });

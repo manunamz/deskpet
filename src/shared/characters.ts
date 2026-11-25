@@ -26,8 +26,8 @@ export interface Character {
 
 export const CHARACTERS = {
   sprig: {
-    name: 'Sprig', species: 'potted tree', glyph: '🌱',
-    stages: ['sprout', 'sapling', 'young tree', 'bonsai'],
+    name: 'Sprig', species: 'lucky bamboo', glyph: '🎋',
+    stages: ['shoot', 'young bamboo', 'lucky bamboo', 'bamboo grove'],
     care: {
       water: { title: 'Water Sprig', verb: 'water', glyph: '💧', line: 'Ahh. Straight to the roots.', animation: 'drink' },
       sun: { title: 'Give Sprig some sun', verb: 'sun', glyph: '☀️', line: 'Mmm, photosynthesis.', animation: 'sunbathe' },
@@ -40,7 +40,7 @@ export const CHARACTERS = {
     full: 'My roots are swimming already!',
     tired: 'Too droopy to play. A little sun first?',
     complaints: { thirsty: 'My soil is getting crumbly…', tired: 'Is there any sun around here?', lonely: 'Psst. Over here.', wilting: 'I could use some looking after.' },
-    persona: 'a small potted tree. You are warm, curious and brief',
+    persona: 'a small lucky bamboo in a shallow dish. You are warm, curious and upright',
     behind: 'Talk to whoever is behind the leaves',
     disconnected: 'I only have roots up here',
   },

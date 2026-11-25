@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { Body, PET, WIN } from './body.ts';
 import { buildPrompt, runBrain, type Turn } from './brain.ts';
 import { Bus } from './bus.ts';
-import { homeDir, Store, type Config } from './config.ts';
+import { adopt, homeDir, oldHomeDir, Store, type Config } from './config.ts';
 import { advance, bulk, care, mood, newLife, RAMPAGE, stage, type CareAction, type Life, type Mood } from './life.ts';
 import { Launcher, SYSTEM, type Action, type Result } from './launcher/launcher.ts';
 import { run } from './launcher/sources.ts';
@@ -16,7 +16,7 @@ import { hush, speak } from './voice.ts';
 import { careAction, CHARACTER_IDS, characterOf, moodWord, type CharacterId } from '../shared/characters.ts';
 import { ANIMATIONS, parseDirections } from '../shared/rig.ts';
 
-const HIDDEN = process.env.SPRIG_HIDDEN === '1'; // tests run without showing windows or taking the hotkey
+const HIDDEN = process.env.DESKPET_HIDDEN === '1'; // tests run without showing windows or taking the hotkey
 const BAR = { w: 620, h: 500 };
 const mac = process.platform === 'darwin';
 
@@ -29,6 +29,7 @@ async function start(): Promise<void> {
   if (mac) app.dock?.hide();
   Menu.setApplicationMenu(mac ? Menu.buildFromTemplate([{ role: 'editMenu' }]) : null);
 
+  if (!process.env.DESKPET_HOME) adopt(oldHomeDir(), homeDir());
   const store = new Store(homeDir());
   let { config, error: configError } = store.loadConfig();
   // Each character lives its own life; the one you are not looking at counts as away.
@@ -47,8 +48,8 @@ async function start(): Promise<void> {
   const petWin = overlay(WIN.w, WIN.h, { focusable: false });
   const barWin = overlay(BAR.w, BAR.h, mac ? { type: 'panel' } : {});
   await Promise.all([petWin.loadFile(join(__dirname, 'pet.html')), barWin.loadFile(join(__dirname, 'bar.html'))]);
-  const tell = (channel: string, ...a: unknown[]) => { if (!petWin.isDestroyed()) petWin.webContents.send(`sprig:${channel}`, ...a); };
-  const tellBar = (channel: string, ...a: unknown[]) => { if (!barWin.isDestroyed()) barWin.webContents.send(`sprig:${channel}`, ...a); };
+  const tell = (channel: string, ...a: unknown[]) => { if (!petWin.isDestroyed()) petWin.webContents.send(`deskpet:${channel}`, ...a); };
+  const tellBar = (channel: string, ...a: unknown[]) => { if (!barWin.isDestroyed()) barWin.webContents.send(`deskpet:${channel}`, ...a); };
 
   const bus = new Bus();
   const speech = new Speech((b) => tell('bubble', b));
@@ -425,7 +426,7 @@ async function start(): Promise<void> {
 
   // --- Windows talking back ---
 
-  const on = (channel: string, fn: (...a: any[]) => void) => ipcMain.on(`sprig:${channel}`, (_e, ...a) => fn(...a));
+  const on = (channel: string, fn: (...a: any[]) => void) => ipcMain.on(`deskpet:${channel}`, (_e, ...a) => fn(...a));
   on('hit', (over: boolean) => { if (mac) petWin.setIgnoreMouseEvents(!over, { forward: true }); });
   on('bubble-rect', (r) => body.setBubble(r));
   on('drag', (go: boolean) => {
@@ -444,8 +445,8 @@ async function start(): Promise<void> {
     closeBar();
     if (id) speech.answer(id, text); else void chat(text);
   });
-  ipcMain.handle('sprig:search', (_e, q: string) => launcher.search(q));
-  ipcMain.handle('sprig:icon', async (_e, path: string) => {
+  ipcMain.handle('deskpet:search', (_e, q: string) => launcher.search(q));
+  ipcMain.handle('deskpet:icon', async (_e, path: string) => {
     if (mac && path.endsWith('.app')) {
       // getFileIcon gives apps a placeholder; Quick Look does not, once symlinks like Safari's are resolved.
       try { return (await nativeImage.createThumbnailFromPath(realpathSync(path), { width: 64, height: 64 })).toDataURL(); } catch { /* fall through */ }

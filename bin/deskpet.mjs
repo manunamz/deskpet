@@ -31,7 +31,7 @@ const COMMANDS = {
 };
 
 if (!Object.hasOwn(COMMANDS, cmd ?? '')) {
-  console.log(`sprig <command>\n\n  toggle                  open or close the launcher (bind this to a key on Wayland)
+  console.log(`deskpet <command>\n\n  toggle                  open or close the launcher (bind this to a key on Wayland)
   say <text>              speak
   ask <text>              ask, and print the answer
   animate <name> [times]  play an animation; 0 times loops

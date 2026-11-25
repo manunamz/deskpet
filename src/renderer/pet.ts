@@ -184,7 +184,7 @@ let bubble: Bubble | null = null, typed = 0, typing: ReturnType<typeof setInterv
 
 function reportRect(): void {
   const r = bubbleEl.getBoundingClientRect();
-  window.sprig.send('bubble-rect', bubble ? { x: Math.floor(r.x), y: Math.floor(r.y) - 10, width: Math.ceil(r.width), height: Math.ceil(r.height) + 20 } : null);
+  window.deskpet.send('bubble-rect', bubble ? { x: Math.floor(r.x), y: Math.floor(r.y) - 10, width: Math.ceil(r.width), height: Math.ceil(r.height) + 20 } : null);
 }
 
 function showBubble(b: Bubble | null): void {
@@ -203,8 +203,8 @@ function showBubble(b: Bubble | null): void {
       el.onclick = (e) => { e.stopPropagation(); fn(); };
       return el;
     };
-    const buttons = b.choices.map((c) => button(c, () => window.sprig.send('answer', b.id, c)));
-    if (b.input) buttons.push(button('Reply…', () => window.sprig.send('reply')));
+    const buttons = b.choices.map((c) => button(c, () => window.deskpet.send('answer', b.id, c)));
+    if (b.input) buttons.push(button('Reply…', () => window.deskpet.send('reply')));
     buttonsEl.replaceChildren(...buttons);
   }
   const step = () => {
@@ -227,10 +227,10 @@ let over = false;
 function hover(e: MouseEvent): void {
   const el = document.elementFromPoint(e.clientX, e.clientY);
   const hit = dragging || !!el?.closest('.grab, #bubble');
-  if (hit !== over) { over = hit; window.sprig.send('hit', hit); }
+  if (hit !== over) { over = hit; window.deskpet.send('hit', hit); }
 }
 document.addEventListener('mousemove', hover);
-document.addEventListener('mouseleave', () => { if (!dragging && over) { over = false; window.sprig.send('hit', false); } });
+document.addEventListener('mouseleave', () => { if (!dragging && over) { over = false; window.deskpet.send('hit', false); } });
 
 let press: { x: number; y: number; id: number } | null = null, clickTimer: ReturnType<typeof setTimeout> | undefined;
 svg.addEventListener('pointerdown', (e) => {
@@ -241,27 +241,27 @@ svg.addEventListener('pointerdown', (e) => {
 svg.addEventListener('pointermove', (e) => {
   if (press && !dragging && Math.hypot(e.screenX - press.x, e.screenY - press.y) > 4) {
     dragging = true;
-    window.sprig.send('drag', true);
+    window.deskpet.send('drag', true);
     loop();
   }
 });
 const release = (e: PointerEvent) => {
   if (!press) return;
   press = null;
-  if (dragging) { dragging = false; window.sprig.send('drag', false); return; }
+  if (dragging) { dragging = false; window.deskpet.send('drag', false); return; }
   if (e.type === 'pointercancel') return;
   // One click pets, two open the launcher.
-  if (clickTimer) { clearTimeout(clickTimer); clickTimer = undefined; window.sprig.send('open'); }
-  else clickTimer = setTimeout(() => { clickTimer = undefined; window.sprig.send('petted'); }, 240);
+  if (clickTimer) { clearTimeout(clickTimer); clickTimer = undefined; window.deskpet.send('open'); }
+  else clickTimer = setTimeout(() => { clickTimer = undefined; window.deskpet.send('petted'); }, 240);
 };
 svg.addEventListener('pointerup', release);
 svg.addEventListener('pointercancel', release);
-document.addEventListener('contextmenu', (e) => { e.preventDefault(); window.sprig.send('menu'); });
-bubbleEl.addEventListener('click', () => { if (bubble?.kind === 'say') window.sprig.send('dismiss'); });
+document.addEventListener('contextmenu', (e) => { e.preventDefault(); window.deskpet.send('menu'); });
+bubbleEl.addEventListener('click', () => { if (bubble?.kind === 'say') window.deskpet.send('dismiss'); });
 
 // --- Orders from main ---
 
-const on = (channel: string, fn: (...a: any[]) => void) => window.sprig.on(channel, (...a) => { fn(...a); loop(); });
+const on = (channel: string, fn: (...a: any[]) => void) => window.deskpet.on(channel, (...a) => { fn(...a); loop(); });
 on('animate', (a: Animation, times: number) => { active = { a, times, start: performance.now() }; });
 on('stop', () => { active = null; held = null; emotion = null; });
 on('pose', (p: Pose, ms: number) => { held = { pose: p, until: performance.now() + ms }; });
