@@ -1,7 +1,7 @@
 // Adds or removes Deskpet's hooks in a Claude Code settings file, leaving everything else in it alone.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'hook.mjs');
@@ -9,11 +9,17 @@ const EVENTS = ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse',
 // Found by its file name, so it is still recognised after the folder moves.
 const ours = (h) => h?.type === 'command' && Array.isArray(h.args) && /deskpet\/bin\/hook\.mjs$/.test(h.args[0] ?? '');
 
+// The node on PATH outlives an upgrade; the one running now may be in a versioned folder.
+function stableNode() {
+  const found = (process.env.PATH ?? '').split(delimiter).map((d) => join(d, 'node')).find((p) => existsSync(p));
+  return found ?? process.execPath;
+}
+
 export function settingsPath(folder) {
   return folder ? join(resolve(folder), '.claude', 'settings.local.json') : join(homedir(), '.claude', 'settings.json');
 }
 
-export function edit(settings, on, script = SCRIPT, node = process.execPath) {
+export function edit(settings, on, script = SCRIPT, node = stableNode()) {
   const out = structuredClone(settings);
   const hooks = out.hooks ?? {};
   for (const [event, groups] of Object.entries(hooks)) {
