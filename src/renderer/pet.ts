@@ -164,8 +164,14 @@ function draw(p: Record<Joint, number>): void {
   set('browL', 'opacity', browShown);
   set('browR', 'opacity', browShown);
   const m = art.mouth, bend = p.smile * 10, gap = p.mouth * 10;
-  set('mouth', 'd', gap > 0.6 ? `M68 ${m}Q75 ${m + bend * 0.3} 82 ${m}Q75 ${m + bend + gap * 1.4} 68 ${m}Z` : `M68 ${m}Q75 ${m + bend} 82 ${m}`);
-  set('mouth', 'fill', gap > 0.6 ? '#7b2d35' : 'none');
+  if (art.beak) {
+    // The lower half drops, and the corners of the beak do the smiling.
+    $('#beak').setAttribute('transform', `translate(0 ${gap * 1.1})`);
+    $('#gape').setAttribute('d', gap > 0.6 ? `M67 109H83L82 ${112 + gap}H68Z` : '');
+    set('mouth', 'd', `M64 ${m}q-1.5 0 -2.6 ${-p.smile * 3}M86 ${m}q1.5 0 2.6 ${-p.smile * 3}`);
+    set('mouth', 'style', 'stroke-width:2.4');
+  } else set('mouth', 'd', gap > 0.6 ? `M68 ${m}Q75 ${m + bend * 0.3} 82 ${m}Q75 ${m + bend + gap * 1.4} 68 ${m}Z` : `M68 ${m}Q75 ${m + bend} 82 ${m}`);
+  set('mouth', 'fill', gap > 0.6 && !art.beak ? '#7b2d35' : 'none');
   const blush = String(0.4 + p.blush * 0.5);
   set('blushL', 'opacity', blush);
   set('blushR', 'opacity', blush);

@@ -15,6 +15,8 @@ export interface Art {
   eyes: [[number, number], [number, number]];
   eye: string;
   mouth: number;
+  /** Speaks with shapes gape and beak of its own, at this height, instead of a drawn mouth. */
+  beak?: true;
 }
 
 /** The eyes everyone has. */
@@ -309,7 +311,8 @@ const bird: Art = {
     <path fill="#b9e3f5" d="M75 136c14 0 22 6 22 16s-9 16-22 16-22-6-22-16 8-16 22-16z"/>
     <path fill="none" stroke="#2f7fb5" stroke-width="2.4" stroke-linecap="round" d="M60 80q2 4 0 8M68 76q2 4 0 8M82 76q-2 4 0 8M90 80q-2 4 0 8"/>
     <ellipse id="blushL" cx="54" cy="116" rx="5.4" ry="3.3" fill="#8f7fe0"/><ellipse id="blushR" cx="96" cy="116" rx="5.4" ry="3.3" fill="#8f7fe0"/>
-    ${line('#f5a742', 'M66 106q9-7 18 0 0 9-9 15-9-6-9-15z')}
+    <g transform="translate(0 5)"><path id="gape" fill="#7b2d35" d=""/><g id="beak">${line('#dd8a2c', 'M68 109h14q0 8-7 11-7-3-7-11z')}</g>
+    ${line('#f5a742', 'M64 107q11-10 22 0 0 5-5 6-3 6-6 8-3-2-6-8-5-1-5-6z')}</g>
   </g>
   <g id="body" class="grab"></g>
   <g class="grab">
@@ -324,7 +327,7 @@ const bird: Art = {
   ],
   bodies: same(''),
   sizes: [0.72, 0.86, 1, 1], crown: 80, legs: ['60 168', '90 168'], arms: ['42 128', '108 128'],
-  eyes: [[58, 102], [92, 102]], eye: EYE, mouth: 124,
+  eyes: [[57, 100], [93, 100]], eye: EYE, mouth: 112.5, beak: true,
 };
 
 const hamster: Art = {

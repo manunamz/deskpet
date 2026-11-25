@@ -129,7 +129,7 @@ export const CHARACTERS = {
     disconnected: 'there is nobody at the controls',
   },
   cat: {
-    name: 'Miso', species: 'blue tortoiseshell cat', glyph: '🐱',
+    name: 'Miso', species: 'cat', glyph: '🐱',
     stages: ['kitten', 'young cat', 'cat', 'household deity'],
     care: {
       water: { title: 'Feed Miso', verb: 'feed', glyph: '🐟', line: 'Acceptable. More at four.', animation: 'fish' },
