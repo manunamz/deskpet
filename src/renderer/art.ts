@@ -87,7 +87,7 @@ const capybara: Art = {
   legs: ['52 168', '98 168'],
   arms: ['40 146', '110 146'],
   eyes: [[51, 95], [99, 95]],
-  eye: '<ellipse class="pupil" rx="4.4" ry="5" fill="var(--face)"/><circle class="pupil" cx="1.4" cy="-.4" r="1.5" fill="#fff"/><path d="M-8-9H8V-2.6Q0-5-8-1.4Z" fill="var(--fur)"/><path fill="none" stroke="var(--face)" stroke-width="2.2" stroke-linecap="round" d="M-6-1.8Q0-4.6 6-2.4"/>',
+  eye: '<ellipse class="pupil" rx="4.4" ry="5" fill="var(--face)"/><circle class="pupil" cx="1.4" cy="-.4" r="1.5" fill="#fff"/><path d="M-5.4-6H5.4V-2.6Q0-4.6-5.4-1.9Z" fill="var(--fur)"/><path fill="none" stroke="var(--face)" stroke-width="2.2" stroke-linecap="round" d="M-6-1.8Q0-4.6 6-2.4"/>',
   mouth: 134,
 };
 
