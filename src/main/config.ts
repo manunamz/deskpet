@@ -2,10 +2,12 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSy
 import { randomBytes } from 'node:crypto';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { isCharacter, type CharacterId } from '../shared/characters.ts';
 
 export interface ScriptFilter { keyword: string; title?: string; command: string[]; run?: 'open' | 'copy' | 'say' | string[] }
 
 export interface Config {
+  character: CharacterId;
   /** Tried in order; the first one nobody else holds wins. */
   hotkeys: string[];
   port: number;
@@ -21,6 +23,7 @@ export interface Config {
 }
 
 export const DEFAULTS: Config = {
+  character: 'sprig',
   hotkeys: ['Alt+Space', 'Control+Alt+Space'],
   port: 4747,
   wander: true,
@@ -66,6 +69,7 @@ export class Store {
     if (!existsSync(path)) { this.write('config.json', DEFAULTS); return { config: { ...DEFAULTS } }; }
     try {
       const user = JSON.parse(readFileSync(path, 'utf8')) as Partial<Config>;
+      if (user.character !== undefined && !isCharacter(user.character)) throw new Error(`there is no character called ${user.character}`);
       return { config: { ...DEFAULTS, ...user } };
     } catch (e) { return { config: { ...DEFAULTS }, error: (e as Error).message }; }
   }

@@ -8,7 +8,7 @@ type Mode = 'search' | 'chat' | 'reply';
 let mode: Mode = 'search', above = true, results: Result[] = [], at = 0, asked = 0;
 let shownFor = '';
 const icons = new Map<string, string | null>();
-const LOOK: Record<Mode, [string, string]> = { search: ['🌱', 'Open, find, calculate, ask…'], chat: ['💬', 'Say something to Sprig'], reply: ['💬', 'Your answer'] };
+const LOOK: Record<Mode, [string, string]> = { search: ['', 'Open, find, calculate, ask…'], chat: ['💬', ''], reply: ['💬', 'Your answer'] };
 
 function setMode(m: Mode): void {
   mode = m;
@@ -101,7 +101,9 @@ document.addEventListener('keydown', (e) => {
 });
 document.addEventListener('mousedown', (e) => { if (!panel.contains(e.target as Node)) window.sprig.send('close'); else if (e.target !== input) e.preventDefault(); });
 
-window.sprig.on('open', (o: { mode: Mode; prompt: string; above: boolean; tail: number }) => {
+window.sprig.on('open', (o: { mode: Mode; prompt: string; name: string; glyph: string; above: boolean; tail: number }) => {
+  LOOK.search[0] = o.glyph;
+  LOOK.chat[1] = `Say something to ${o.name}`;
   above = o.above;
   document.body.classList.toggle('above', above);
   panel.style.setProperty('--tail', `${Math.max(30, Math.min(570, o.tail))}px`);

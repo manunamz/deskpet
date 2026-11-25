@@ -83,3 +83,11 @@ test('desktop entries', () => {
   assert.deepEqual(parseDesktopEntry('[Desktop Entry]\nType=Application\nName=Files\nName[de]=Dateien\nKeywords=folder;disk;\n[Desktop Action x]\nName=No'), { name: 'Files', keywords: 'folder disk ' });
   assert.equal(parseDesktopEntry('[Desktop Entry]\nType=Application\nName=X\nNoDisplay=true'), null);
 });
+
+test('the launcher speaks of whichever character is here', async () => {
+  const l = make({ character: 'capybara' });
+  assert.equal((await l.search(''))[0].title, 'Run Yuzu a bath');
+  assert.ok((await l.search('water')).some((r) => r.id === 'care:water'));
+  assert.deepEqual((await l.search('sprig')).find((r) => r.id.startsWith('become'))?.action, { type: 'become', character: 'sprig' });
+  assert.deepEqual((await make().search('capybara'))[0].action, { type: 'become', character: 'capybara' });
+});

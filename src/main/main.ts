@@ -7,12 +7,13 @@ import { Body, PET, WIN } from './body.ts';
 import { buildPrompt, runBrain, type Turn } from './brain.ts';
 import { Bus } from './bus.ts';
 import { homeDir, Store, type Config } from './config.ts';
-import { advance, care, mood, newLife, stage, STAGES, type CareAction, type Life, type Mood } from './life.ts';
+import { advance, care, mood, newLife, stage, type CareAction, type Life, type Mood } from './life.ts';
 import { Launcher, SYSTEM, type Action, type Result } from './launcher/launcher.ts';
 import { run } from './launcher/sources.ts';
 import { Api, type Host, type Status } from './server.ts';
 import { Speech } from './speech.ts';
 import { hush, speak } from './voice.ts';
+import { CHARACTER_IDS, characterOf, type CharacterId } from '../shared/characters.ts';
 import { ANIMATIONS, parseDirections } from '../shared/rig.ts';
 
 const HIDDEN = process.env.SPRIG_HIDDEN === '1'; // tests run without showing windows or taking the hotkey
@@ -30,9 +31,16 @@ async function start(): Promise<void> {
 
   const store = new Store(homeDir());
   let { config, error: configError } = store.loadConfig();
-  const now = Date.now();
-  const life: Life = { ...newLife(now), ...store.read<Life>('life.json') };
-  advance(life, now, now - life.updatedAt);
+  // Each character lives its own life; the one you are not looking at counts as away.
+  const lifeFile = (id: CharacterId) => (id === 'sprig' ? 'life.json' : `life-${id}.json`);
+  const loadLife = (id: CharacterId): Life => {
+    const t = Date.now();
+    const l: Life = { ...newLife(t), ...store.read<Life>(lifeFile(id)) };
+    advance(l, t, t - l.updatedAt);
+    return l;
+  };
+  let who = config.character;
+  let life = loadLife(who);
   const usage = store.read<Record<string, number>>('usage.json') ?? {};
   const history: Turn[] = [];
 
@@ -57,7 +65,7 @@ async function start(): Promise<void> {
   // --- Pet ---
 
   const save = () => {
-    store.write('life.json', life);
+    store.write(lifeFile(who), life);
     store.write('usage.json', usage);
     store.write('place.json', { x: body.x, y: body.y });
   };
@@ -81,7 +89,9 @@ async function start(): Promise<void> {
   const doCare = (a: CareAction) => {
     const wasAsleep = life.asleep;
     wake();
-    const { line, animation } = care(life, a, Date.now());
+    const { outcome, animation } = care(life, a, Date.now());
+    const me = characterOf(who);
+    const line = outcome === 'done' ? me.care[a].line : me[outcome];
     if (!wasAsleep || a !== 'pet') play(animation);
     if (line) sayLine(line);
     bus.emit('care', { action: a });
@@ -92,10 +102,10 @@ async function start(): Promise<void> {
     const m = mood(life), s = stage(life);
     if (m !== lastMood) { bus.emit('mood.changed', { from: lastMood, to: m }); lastMood = m; }
     if (s !== lastStage) {
-      bus.emit('stage.changed', { from: STAGES[lastStage], to: STAGES[s] });
+      bus.emit('stage.changed', { from: characterOf(who).stages[lastStage], to: characterOf(who).stages[s] });
       lastStage = s;
       play('cheer');
-      sayLine(`I grew! I'm a ${STAGES[s]} now.`);
+      sayLine(`I grew! I'm a ${characterOf(who).stages[s]} now.`);
     }
     const idle = !barOpen && !body.dragging && !body.walking && !speech.showing && status === 'idle';
     if (life.asleep && life.energy > 95) wake();
@@ -105,14 +115,11 @@ async function start(): Promise<void> {
     }
     tell('life', { mood: m, stage: s, asleep: life.asleep });
   };
-  const IDLE_LINES: Partial<Record<Mood, string>> = {
-    thirsty: 'My soil is getting crumbly…', tired: 'Is there any sun around here?', lonely: 'Psst. Over here.', wilting: 'I could use some looking after.',
-  };
   let lastComplaint = 0;
   const wander = () => {
     setTimeout(wander, 20_000 + Math.random() * 40_000);
     if (life.asleep || barOpen || body.dragging || body.walking || speech.showing || status !== 'idle' || Date.now() < busyUntil) return;
-    const line = IDLE_LINES[mood(life)];
+    const line = characterOf(who).complaints[mood(life)];
     if (line && Date.now() - lastComplaint > 45 * 60_000) {
       lastComplaint = Date.now();
       play('wilt');
@@ -123,7 +130,26 @@ async function start(): Promise<void> {
       play(mood(life) === 'happy' ? ['hop', 'nod', 'spin', 'sunbathe'][Math.floor(Math.random() * 4)] : 'nod');
     }
   };
-  const about = () => `${mood(life)}; a ${STAGES[stage(life)]}; water ${Math.round(life.water)}, energy ${Math.round(life.energy)}, joy ${Math.round(life.joy)} out of 100`;
+  /** Catches up with config.character, whether the menu or the settings file changed it. */
+  function become(): void {
+    if (config.character === who) return;
+    save();
+    closeBar();
+    hush();
+    setStatus('idle');
+    who = config.character;
+    life = loadLife(who);
+    history.length = 0;
+    lastMood = mood(life);
+    lastStage = stage(life);
+    lastComplaint = 0;
+    tell('stop');
+    tell('character', who);
+    bus.emit('character.changed', { character: who });
+    tick();
+    if (!life.asleep) play('wave');
+  }
+  const about = () => `${mood(life)}; a ${characterOf(who).stages[stage(life)]}; water ${Math.round(life.water)}, energy ${Math.round(life.energy)}, joy ${Math.round(life.joy)} out of 100`;
 
   // --- Talking ---
 
@@ -151,12 +177,14 @@ async function start(): Promise<void> {
       return;
     }
     if (!config.brain) {
-      petSay('No agent is connected, so I only have roots up here. Set "brain" in settings, or connect one over MCP.', { emotion: 'worried' });
+      petSay(`No agent is connected, so ${characterOf(who).disconnected}. Set "brain" in settings, or connect one over MCP.`, { emotion: 'worried' });
       return;
     }
     setStatus('thinking');
+    const asked = who;
     try {
-      const raw = await runBrain(config.brain.command, buildPrompt(life.name, about(), history), homeDir(), config.brain.timeoutSeconds * 1000);
+      const raw = await runBrain(config.brain.command, buildPrompt(characterOf(who), about(), history), homeDir(), config.brain.timeoutSeconds * 1000);
+      if (who !== asked) return;
       const d = parseDirections(raw);
       remember('pet', d.text);
       petSay(d.text || '…', d);
@@ -178,6 +206,7 @@ async function start(): Promise<void> {
       case 'url': if (/^https?:/i.test(a.url)) await shell.openExternal(a.url); return;
       case 'copy': clipboard.writeText(a.text); sayLine('Copied.'); return;
       case 'care': return doCare(a.care);
+      case 'become': setConfig({ character: a.character }); return become();
       case 'chat': return chat(a.text);
       case 'fill': return;
       case 'command': bus.emit('command.invoked', { id: a.id, arg: a.arg }); play('nod'); return;
@@ -208,7 +237,7 @@ async function start(): Promise<void> {
       }
       case 'pet': {
         if (a.name === 'talk') openBar('chat');
-        else if (a.name === 'status') sayLine(`I'm ${mood(life)}. Water ${Math.round(life.water)}, sun ${Math.round(life.energy)}, joy ${Math.round(life.joy)}. A ${STAGES[stage(life)]}, ${Math.floor((Date.now() - life.bornAt) / 86400_000)} days old.`);
+        else if (a.name === 'status') sayLine(`I'm ${mood(life)}. Water ${Math.round(life.water)}, sun ${Math.round(life.energy)}, joy ${Math.round(life.joy)}. A ${characterOf(who).stages[stage(life)]}, ${Math.floor((Date.now() - life.bornAt) / 86400_000)} days old.`);
         else if (a.name === 'home') { wake(); body.home(); }
         else if (a.name === 'wander') { setConfig({ wander: !config.wander }); sayLine(config.wander ? 'Off I go, then.' : 'Staying put.'); }
         else if (a.name === 'voice') { setConfig({ voice: !config.voice }); if (!config.voice) hush(); petSay(config.voice ? 'Can you hear me?' : 'Whispering from now on.'); }
@@ -255,7 +284,7 @@ async function start(): Promise<void> {
     const y = above ? Math.max(a.y, body.y - PET.h - BAR.h + 20) : Math.min(a.y + a.height - BAR.h, body.y);
     const x = Math.max(a.x + 8, Math.min(a.x + a.width - BAR.w - 8, body.x - BAR.w / 2));
     barWin.setBounds({ x: Math.round(x), y: Math.round(y), width: BAR.w, height: BAR.h });
-    tellBar('open', { mode, prompt, above, tail: Math.round(body.x - x) });
+    tellBar('open', { mode, prompt, name: characterOf(who).name, glyph: characterOf(who).glyph, above, tail: Math.round(body.x - x) });
     if (!barOpen) bus.emit('bar.opened', { mode });
     barOpen = true;
     if (!HIDDEN) { barWin.show(); barWin.focus(); }
@@ -294,6 +323,7 @@ async function start(): Promise<void> {
     configError = next.error;
     if (next.error) return void petSay(`I can't read my settings: ${next.error}`, { emotion: 'worried' });
     config = next.config;
+    become();
     if (config.hotkeys.join() !== keys) bindHotkey();
   });
 
@@ -302,7 +332,7 @@ async function start(): Promise<void> {
   const api = new Api({
     bus, speech, commands: launcher.commands, toggleBar,
     state: () => ({
-      name: life.name, mood: mood(life), stage: STAGES[stage(life)], asleep: life.asleep, status,
+      name: characterOf(who).name, character: who, species: characterOf(who).species, mood: mood(life), stage: characterOf(who).stages[stage(life)], asleep: life.asleep, status,
       needs: { water: Math.round(life.water), energy: Math.round(life.energy), joy: Math.round(life.joy) },
       position: where(), barOpen, saying: speech.showing?.text ?? null, cursor: bus.last,
     }),
@@ -368,10 +398,11 @@ async function start(): Promise<void> {
   function menu(): MenuItemConstructorOptions[] {
     const item = (label: string, a: Action): MenuItemConstructorOptions => ({ label, click: () => void act(a) });
     return [
-      { label: `${life.name} is ${mood(life)}`, enabled: false }, { type: 'separator' },
-      item('Water', { type: 'care', care: 'water' }), item('Sun', { type: 'care', care: 'sun' }), item('Play', { type: 'care', care: 'play' }),
+      { label: `${characterOf(who).name} is ${mood(life)}`, enabled: false }, { type: 'separator' },
+      ...(['water', 'sun', 'play'] as const).map((c) => item(characterOf(who).care[c].title, { type: 'care', care: c })),
       { type: 'separator' }, { label: 'Search…', click: () => openBar('search') }, { label: 'Talk…', click: () => openBar('chat') }, item('Go home', { type: 'pet', name: 'home' }),
       { type: 'separator' },
+      { label: 'Character', submenu: CHARACTER_IDS.map((id) => ({ label: `${characterOf(id).name} (${characterOf(id).species})`, type: 'radio', checked: id === who, click: () => void act({ type: 'become', character: id }) })) },
       { label: 'Wander', type: 'checkbox', checked: config.wander, click: () => setConfig({ wander: !config.wander }) },
       { label: 'Speak aloud', type: 'checkbox', checked: config.voice, click: () => setConfig({ voice: !config.voice }) },
       item('Settings…', { type: 'pet', name: 'settings' }), { type: 'separator' }, item('Quit', { type: 'pet', name: 'quit' }),
@@ -386,6 +417,7 @@ async function start(): Promise<void> {
 
   if (!HIDDEN) petWin.showInactive();
   if (mac) petWin.setIgnoreMouseEvents(true, { forward: true });
+  tell('character', who);
   body.place();
   tick();
   setInterval(tick, 20_000);

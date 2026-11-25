@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname } from 'node:path';
 import type { Config, ScriptFilter } from '../config.ts';
+import { CHARACTER_IDS, characterOf, type Character, type CharacterId } from '../../shared/characters.ts';
 import { CARE_ACTIONS, type CareAction } from '../life.ts';
 import { calculate } from './calc.ts';
 import { score } from './fuzzy.ts';
@@ -21,7 +22,8 @@ export type Action =
   | { type: 'command'; id: string; arg: string }
   | { type: 'alfred'; query: string }
   | { type: 'script'; filter: number; arg: string }
-  | { type: 'pet'; name: string };
+  | { type: 'pet'; name: string }
+  | { type: 'become'; character: CharacterId };
 
 export interface Result {
   id: string;
@@ -43,13 +45,10 @@ export const SYSTEM: Record<string, { title: string; mac?: string[]; linux?: str
   emptytrash: { title: 'Empty Trash', mac: ['osascript', '-e', 'tell application "Finder" to empty trash'], linux: ['gio', 'trash', '--empty'], confirm: true },
 };
 
-const PET: [string, string, string][] = [
-  ['talk', 'Talk to Sprig', '💬'], ['status', 'How is Sprig?', '🌱'], ['home', 'Send Sprig home', '🏠'],
+const petItems = (c: Character): [string, string, string][] => [
+  ['talk', `Talk to ${c.name}`, '💬'], ['status', `How is ${c.name}?`, c.glyph], ['home', `Send ${c.name} home`, '🏠'],
   ['wander', 'Toggle wandering', '👣'], ['voice', 'Toggle voice', '🔊'], ['settings', 'Edit Sprig settings', '⚙️'], ['quit', 'Quit Sprig', '👋'],
 ];
-const CARE_TITLES: Record<CareAction, [string, string]> = {
-  water: ['Water Sprig', '💧'], sun: ['Give Sprig some sun', '☀️'], pet: ['Pet Sprig', '💚'], play: ['Play with Sprig', '🎵'],
-};
 const ALFRED_APPS = ['/Applications/Alfred 5.app', '/Applications/Alfred 4.app', '/Applications/Alfred.app'];
 
 export const hasAlfred = () => process.platform === 'darwin' && ALFRED_APPS.some((p) => existsSync(p));
@@ -74,6 +73,8 @@ export class Launcher {
     this.refreshedAt = Date.now();
     this.apps = await findApps();
   }
+
+  private get who(): Character { return characterOf(this.config().character); }
 
   get(id: string): Result | undefined { return this.issued.get(id); }
 
@@ -129,8 +130,13 @@ export class Launcher {
       const s = Math.max(score(q, title), score(q, id.split(':')[1]));
       if (s) found.push({ id, title, subtitle, glyph, action, score: s });
     };
-    for (const c of CARE_ACTIONS) add(`care:${c}`, CARE_TITLES[c][0], CARE_TITLES[c][1], 'Care', { type: 'care', care: c });
-    for (const [name, title, glyph] of PET) add(`pet:${name}`, title, glyph, 'Sprig', { type: 'pet', name });
+    for (const c of CARE_ACTIONS) add(`care:${c}`, this.who.care[c].title, this.who.care[c].glyph, 'Care', { type: 'care', care: c });
+    for (const [name, title, glyph] of petItems(this.who)) add(`pet:${name}`, title, glyph, this.who.name, { type: 'pet', name });
+    for (const id of CHARACTER_IDS) {
+      if (id === this.config().character) continue;
+      const c = characterOf(id);
+      add(`become:${id}`, `Switch to ${c.name}`, c.glyph, `A ${c.species}`, { type: 'become', character: id });
+    }
     for (const [name, s] of Object.entries(SYSTEM)) add(`system:${name}`, s.title, '⌘', 'System', { type: 'system', name });
 
     found.sort((a, b) => this.weight(b) - this.weight(a));
@@ -143,15 +149,15 @@ export class Launcher {
   private homeScreen(): Result[] {
     const pick = (ids: string[]): Result[] => ids.map((id) => {
       const [kind, name] = id.split(':');
-      if (kind === 'care') return { id, title: CARE_TITLES[name as CareAction][0], glyph: CARE_TITLES[name as CareAction][1], subtitle: 'Care', action: { type: 'care', care: name as CareAction } };
-      const p = PET.find(([n]) => n === name)!;
-      return { id, title: p[1], glyph: p[2], subtitle: 'Sprig', action: { type: 'pet', name } };
+      if (kind === 'care') return { id, title: this.who.care[name as CareAction].title, glyph: this.who.care[name as CareAction].glyph, subtitle: 'Care', action: { type: 'care', care: name as CareAction } };
+      const p = petItems(this.who).find(([n]) => n === name)!;
+      return { id, title: p[1], glyph: p[2], subtitle: this.who.name, action: { type: 'pet', name } };
     });
     return pick(['care:water', 'care:sun', 'care:play', 'pet:status']);
   }
 
   private chat(text: string): Result {
-    return { id: `chat:${text}`, title: text ? `Ask Sprig: ${text}` : 'Ask Sprig…', subtitle: 'Talk to whoever is behind the leaves', glyph: '💬', action: { type: 'chat', text } };
+    return { id: `chat:${text}`, title: text ? `Ask ${this.who.name}: ${text}` : `Ask ${this.who.name}…`, subtitle: this.who.behind, glyph: '💬', action: { type: 'chat', text } };
   }
 
   private fallbacks(q: string): Result[] {

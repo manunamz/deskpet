@@ -7,6 +7,15 @@ A small potted tree that lives on your desktop. It wanders, droops, sleeps and g
 
 Press **option+space** and Sprig opens the launcher over its head. Click to pet, drag to move, double-click to search, right-click for the rest.
 
+## Characters
+
+| | | Grows |
+|---|---|---|
+| `sprig` | Sprig, a potted tree | sprout → sapling → young tree → bonsai |
+| `capybara` | Yuzu, a capybara | pup → yearling → grown capybara → hot spring sage, gaining a yuzu on its head each time |
+
+Right-click → Character, type `capybara` in the launcher, or set `character` in settings. Each keeps its own save and personality. To add one, write its words in `src/shared/characters.ts` and draw it in `src/renderer/art.ts`.
+
 ## Launcher
 
 | Type | Get |
@@ -40,6 +49,7 @@ When no agent is listening, chat goes to the `brain` in settings: any program th
 
 | Key | Default | |
 |---|---|---|
+| `character` | `"sprig"` | |
 | `hotkeys` | `["Alt+Space", "Control+Alt+Space"]` | first free one wins |
 | `port` | `4747` | falls back to any free port; read at startup |
 | `wander`, `voice` | `true`, `false` | |

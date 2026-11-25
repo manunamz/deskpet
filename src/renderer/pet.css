@@ -1,12 +1,13 @@
-:root { --ink: #22333b; --paper: #fffaf0; --leaf: #62a558; --leaf-lit: #8ccb6b; --bark: #7d5840; --pot: #3d7389; --pot-lit: #5b96a9; --face: #16272e; --bloom: #f2836b; }
+:root { --ink: #22333b; --paper: #fffaf0; --leaf: #62a558; --leaf-lit: #8ccb6b; --bark: #7d5840; --pot: #3d7389; --pot-lit: #5b96a9; --face: #16272e; --bloom: #f2836b; --fur: #a9754a; --fur-lit: #c79468; --fur-dark: #85583a; --muzzle: #8f6142; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; font: 14px/1.4 ui-rounded, "SF Pro Rounded", Nunito, Quicksand, system-ui, sans-serif; }
 body { position: relative; }
 #pet { position: absolute; left: 75px; bottom: 0; overflow: visible; pointer-events: none; }
 #pet .grab { pointer-events: all; cursor: grab; }
 body.flip #pet { top: 0; bottom: auto; }
-body.wilting { --leaf: #a59a4c; --leaf-lit: #c4b765; }
+body.wilting { --leaf: #a59a4c; --leaf-lit: #c4b765; --fur: #978573; --fur-lit: #ad9d8c; --fur-dark: #776859; --muzzle: #82715f; }
 .line { stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.brow { stroke: var(--face); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .lid { fill: none; stroke: var(--face); stroke-width: 2.6; stroke-linecap: round; }
 #bubble { position: absolute; left: 12px; right: 12px; bottom: 196px; margin: auto; width: fit-content; max-width: 276px; min-width: 70px; padding: 9px 13px; background: var(--paper); color: var(--ink); border: 2.4px solid var(--ink); border-radius: 15px; transform: translateX(var(--shift, 0)); cursor: pointer; }
 #bubble[hidden] { display: none; }

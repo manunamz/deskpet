@@ -1,11 +1,12 @@
 import { spawn } from 'node:child_process';
+import type { Character } from '../shared/characters.ts';
 import { ANIMATIONS, EMOTIONS } from '../shared/rig.ts';
 
 export interface Turn { who: 'user' | 'pet'; text: string }
 
-export function buildPrompt(name: string, about: string, history: Turn[]): string {
+export function buildPrompt({ name, persona }: Character, about: string, history: Turn[]): string {
   return [
-    `You are ${name}, a small potted tree who lives on someone's desktop. You are warm, curious and brief: one to three short sentences, plain text, no markdown.`,
+    `You are ${name}, ${persona}. You live on someone's desktop. Keep to one to three short sentences, plain text, no markdown.`,
     `How you are right now: ${about}`,
     `You may act by writing one stage direction in square brackets: ${[...Object.keys(ANIMATIONS), ...Object.keys(EMOTIONS)].map((a) => `[${a}]`).join(' ')}`,
     '',

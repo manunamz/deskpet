@@ -1,7 +1,6 @@
 // Needs, mood and growth. Pure: time is passed in, so it can be tested and caught up after a restart.
 
 export interface Life {
-  name: string;
   water: number;
   energy: number;
   joy: number;
@@ -14,7 +13,6 @@ export interface Life {
 
 export type CareAction = 'water' | 'sun' | 'pet' | 'play';
 export const CARE_ACTIONS: CareAction[] = ['water', 'sun', 'pet', 'play'];
-export const STAGES = ['sprout', 'sapling', 'young tree', 'bonsai'] as const;
 const STAGE_AT = [0, 20, 80, 240];
 
 const HOUR = 3600_000;
@@ -26,7 +24,7 @@ const SLEEP_GAIN = 25;
 const clamp = (n: number) => Math.max(FLOOR, Math.min(100, n));
 
 export function newLife(now: number): Life {
-  return { name: 'Sprig', water: 80, energy: 80, joy: 80, growth: 0, asleep: false, bornAt: now, updatedAt: now, lastCare: {} };
+  return { water: 80, energy: 80, joy: 80, growth: 0, asleep: false, bornAt: now, updatedAt: now, lastCare: {} };
 }
 
 export function advance(l: Life, now: number, awayFor = 0): void {
@@ -43,26 +41,26 @@ export function advance(l: Life, now: number, awayFor = 0): void {
 
 const COOLDOWN: Record<CareAction, number> = { water: 30 * MIN, sun: 30 * MIN, pet: 2 * MIN, play: 15 * MIN };
 
-export function care(l: Life, action: CareAction, now: number): { line: string; animation: string } {
+export function care(l: Life, action: CareAction, now: number): { outcome: 'done' | 'full' | 'tired'; animation: string } {
   const fresh = now - (l.lastCare[action] ?? 0) >= COOLDOWN[action];
   if (fresh) { l.growth += action === 'pet' ? 0.1 : 1; l.lastCare[action] = now; }
   switch (action) {
     case 'water': {
-      if (l.water > 92) return { line: 'My roots are swimming already!', animation: 'shake' };
+      if (l.water > 92) return { outcome: 'full', animation: 'shake' };
       l.water = clamp(l.water + 40);
-      return { line: 'Ahh. Straight to the roots.', animation: 'drink' };
+      return { outcome: 'done', animation: 'drink' };
     }
     case 'sun':
       l.energy = clamp(l.energy + 25);
-      return { line: 'Mmm, photosynthesis.', animation: 'sunbathe' };
+      return { outcome: 'done', animation: 'sunbathe' };
     case 'pet':
       l.joy = clamp(l.joy + 8);
-      return { line: '', animation: 'nuzzle' };
+      return { outcome: 'done', animation: 'nuzzle' };
     case 'play':
-      if (l.energy < 15) return { line: 'Too droopy to play. A little sun first?', animation: 'wilt' };
+      if (l.energy < 15) return { outcome: 'tired', animation: 'wilt' };
       l.joy = clamp(l.joy + 25);
       l.energy = clamp(l.energy - 6);
-      return { line: 'Again! Again!', animation: 'dance' };
+      return { outcome: 'done', animation: 'dance' };
   }
 }
 
