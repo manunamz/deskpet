@@ -29,7 +29,7 @@ Right-click → Character, type its name in the launcher, or set `character` in 
 
 ## Tucking away
 
-Type `tuck`, right-click → Tuck away, or push the pet against the side of the screen. It goes off for a nap and only its tail shows. Drag the tail anywhere along the left or right edge; click it to bring the pet back.
+Type `tuck`, right-click → Tuck away, or push the pet against the side of the screen. It walks straight off the side of the screen for a nap, and only its tail shows. Drag the tail anywhere along either side of the screen, or across to the other one (or type `tail`); click it to bring the pet back.
 
 While it is away it says nothing: messages wait, with a red dot by the tail and on the menu bar icon when there are some or a Claude session needs you. Talking to it or caring for it from the launcher fetches it. Cinder does not rampage while tucked away. `hide` leaves nothing on screen, `untuck` brings it back, and either lasts through a restart.
 

@@ -1,4 +1,9 @@
 #tail { position: absolute; inset: 0; width: 96px; height: 96px; overflow: hidden; pointer-events: none; }
+/* Slides out from behind the edge. */
+body.enter #tail { animation: enter .7s ease-out; }
+@keyframes enter { from { translate: 96px 0; } }
+body.left.enter #tail { animation-name: enter-left; }
+@keyframes enter-left { from { translate: -96px 0; } }
 body.left #tail { transform: scaleX(-1); }
 #sway { pointer-events: all; cursor: grab; transform-origin: 96px 48px; animation: nap 9s steps(5) infinite; }
 body.near #sway { animation: flick .7s steps(6) infinite; }

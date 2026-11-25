@@ -147,7 +147,7 @@ async function start(): Promise<void> {
     tell('animate', ANIMATIONS[name], times);
   };
   /** Small talk. There is no point keeping it for later. */
-  const sayLine = (text: string) => { if (away === 'no') petSay(text); };
+  const sayLine = (text: string) => { if (away === 'no' && leaving === 'no') petSay(text); };
   const setStatus = (s: Status) => {
     clearTimeout(thinking);
     status = s;
@@ -162,7 +162,7 @@ async function start(): Promise<void> {
     tell('busy', a !== 'idle');
   };
   const wake = () => {
-    if (!life.asleep || away !== 'no') return;
+    if (!life.asleep || away !== 'no' || leaving !== 'no') return;
     life.asleep = false;
     tell('asleep', false);
     play('wake');
@@ -192,14 +192,14 @@ async function start(): Promise<void> {
   const tick = () => {
     const temper = characterOf(who).temper;
     advance(life, Date.now(), { temper: !!temper });
-    const loose = !!temper && config.rampage && away === 'no';
+    const loose = !!temper && config.rampage && away === 'no' && leaving === 'no';
     body.setScale(loose ? bulk(life, body.limit) : 1);
     const furious = loose && life.heat >= RAMPAGE;
     if (furious !== raging) {
       raging = furious;
       bus.emit(raging ? 'rampage.started' : 'rampage.ended');
       if (raging) rampage();
-      else { body.halt(); if (away === 'no') petSay(temper?.calmed ?? ''); }
+      else { body.halt(); if (away === 'no' && leaving === 'no') petSay(temper?.calmed ?? ''); }
     }
     const m = mood(life), s = stage(life);
     if (m !== lastMood) { bus.emit('mood.changed', { from: lastMood, to: m }); lastMood = m; }
@@ -211,7 +211,7 @@ async function start(): Promise<void> {
     }
     const idle = !barOpen && !body.dragging && !body.walking && !speech.showing && status === 'idle';
     if (away !== 'no') life.asleep = true;
-    else if (life.asleep && life.energy > 95) wake();
+    else if (leaving === 'no' && life.asleep && life.energy > 95) wake();
     else if (!life.asleep && life.energy < 12 && !(loose && life.heat > 15) && idle && Date.now() > busyUntil + 30_000) {
       life.asleep = true;
       bus.emit('slept');
@@ -377,52 +377,97 @@ async function start(): Promise<void> {
     }
     noticed();
   }
+  const placeTail = (o: { side?: Side; y?: number }) => {
+    const a = tail.area();
+    tail.put(spotNear({ x: tail.spot.x, y: o.y === undefined ? tail.spot.y : a.y + o.y * a.height }, a, o.side ?? tail.spot.side));
+    save();
+  };
+  const otherSide = (): Side => (tail.spot.side === 'left' ? 'right' : 'left');
+  let trip = 0; // a newer one calls off the steps left of an older one
+  const inward = () => (tail.spot.side === 'left' ? 1 : -1);
+  /** Another screen right past the edge would show the pet sliding onto it, so there it fades instead. */
+  const crowded = () => {
+    const p = { x: tail.spot.x - inward() * 60, y: tail.spot.y };
+    return screen.getAllDisplays().some(({ bounds: b }) => p.x >= b.x && p.x < b.x + b.width && p.y >= b.y && p.y < b.y + b.height);
+  };
   function tuck(to: 'tucked' | 'hidden', o: { side?: Side; y?: number } = {}, placed = false): void {
-    if (o.side || o.y !== undefined) {
-      const a = tail.area();
-      tail.put(spotNear({ x: tail.spot.x, y: o.y === undefined ? tail.spot.y : a.y + o.y * a.height }, a, o.side ?? tail.spot.side));
-      save();
-    }
+    if (o.side || o.y !== undefined) placeTail(o);
     if (away !== 'no') { away = to; present(); return save(); }
     if (leaving !== 'no') return;
     leaving = to;
+    const mine = ++trip;
+    /** Only while this trip is still on. */
+    const still = (fn: () => void) => () => { if (trip === mine && leaving !== 'no') fn(); };
     if (listening) tell('mic', 'cancel');
     closeBar();
-    hush();
+    quietly();
+    tick();
     if (!placed) back = { x: body.x, y: body.y };
-    const gone = () => {
-      if (leaving === 'no') return;
+    const gone = still(() => {
       away = leaving;
       leaving = 'no';
       life.asleep = true;
-      speech.pause(true);
       bus.emit('tucked', { to: away });
       present();
+      if (away === 'tucked') tellTail('enter');
       tick();
       save();
-    };
-    if (placed || to === 'hidden' || HIDDEN) return gone();
-    const s = tail.spot, far = Math.hypot(s.x - body.x, s.y - body.y);
-    body.goTo(s.x, s.y + PET.h / 2, gone, Math.max(2, far / 100));
-    // Dragged or sent elsewhere on the way, it still goes.
-    setTimeout(gone, 2500);
+    });
+    if (to === 'hidden') return gone();
+    const off = still(() => {
+      tell('emotion', 'sleepy', 10_000);
+      if (crowded()) { tell('faded', true); setTimeout(gone, 600); } else body.stroll(tail.spot.x - inward() * (PET.w / 2 + 20), gone);
+    });
+    const yawn = still(() => {
+      tell('stop');
+      play('yawn');
+      setTimeout(off, 2000);
+    });
+    // Whatever gets in the way, it ends up in bed.
+    setTimeout(gone, 14_000);
+    if (placed) return yawn();
+    const a = body.area();
+    // Straight out to the side, so the tail ends up at the height the pet was standing. Unless told where.
+    const s = o.y === undefined ? spotNear({ x: body.x, y: body.y - TAIL.h / 2 }, a, tail.spot.side) : tail.spot;
+    tail.put(s);
+    const y = o.y === undefined ? body.y : s.y + TAIL.h / 2;
+    body.goTo(s.x, y, yawn, Math.max(1.3, Math.hypot(s.x - body.x, y - body.y) / 110 / 5));
+  }
+  function quietly(): void { hush(); speech.pause(true); }
+  /** Called off on the way: it stays where it is. */
+  function stay(): void {
+    if (leaving === 'no') return;
+    leaving = 'no';
+    trip++;
+    body.halt();
+    body.settle();
+    tell('faded', false);
+    wake();
+    speech.pause(false);
+    tick();
   }
   function comeOut(): void {
-    if (leaving !== 'no') { leaving = 'no'; body.goTo(back.x, back.y, undefined, 3); }
+    if (leaving !== 'no') { stay(); body.goTo(back.x, back.y, undefined, 2); }
     if (away === 'no') return;
-    const was = away;
+    const was = away, mine = ++trip;
     away = 'no';
-    if (was === 'tucked') {
-      body.x = tail.spot.x;
-      body.y = tail.spot.y + PET.h / 2;
-    } else { body.x = back.x; body.y = back.y; }
-    body.settle();
-    wake();
+    const up = () => {
+      if (trip !== mine) return;
+      body.settle();
+      wake();
+      const far = Math.hypot(back.x - body.x, back.y - body.y);
+      if (was === 'tucked') setTimeout(() => { if (trip === mine && !body.dragging && !barOpen) body.goTo(back.x, back.y, undefined, Math.max(1.3, far / 110 / 5)); }, 1200);
+      speech.pause(false);
+    };
+    tell('faded', false);
     bus.emit('untucked');
-    present();
+    if (was === 'tucked') {
+      const a = body.x = tail.spot.x - (crowded() ? 0 : inward() * (PET.w / 2 + 20));
+      body.y = tail.spot.y + TAIL.h / 2;
+      const edge = tail.spot.x + inward() * 60;
+      if (a === tail.spot.x) { body.settle(); present(); up(); } else { body.place(); present(); body.stroll(edge, up); }
+    } else { body.x = back.x; body.y = back.y; body.settle(); present(); up(); }
     tick();
-    if (was === 'tucked') body.goTo(back.x, back.y, undefined, Math.max(2, Math.hypot(back.x - body.x, back.y - body.y) / 110));
-    speech.pause(false);
     save();
   }
 
@@ -540,6 +585,7 @@ async function start(): Promise<void> {
         else if (a.name === 'tuck') tuck('tucked');
         else if (a.name === 'untuck') comeOut();
         else if (a.name === 'hide') tuck('hidden');
+        else if (a.name === 'tail') { placeTail({ side: otherSide() }); if (away === 'tucked') tellTail('enter'); else sayLine(`I'll nap on the ${tail.spot.side}, then.`); }
         else if (a.name === 'log') toggleLog();
         else if (a.name === 'home') { wake(); body.home(); }
         else if (a.name === 'wander') { setConfig({ wander: !config.wander }); sayLine(config.wander ? 'Off I go, then.' : 'Staying put.'); }
@@ -579,6 +625,7 @@ async function start(): Promise<void> {
   // --- Bar ---
 
   function openBar(mode: 'search' | 'chat' | 'reply', prompt = ''): void {
+    stay();
     body.halt();
     wake();
     const a = body.area();
@@ -674,7 +721,7 @@ async function start(): Promise<void> {
     pose: (p, ms) => { wake(); busyUntil = Date.now() + ms; tell('pose', p, ms); },
     emotion: (n, ms) => tell('emotion', n, ms),
     status: (s) => { wake(); setStatus(s); },
-    move: (x, y) => { wake(); const a = body.area(); body.goTo(a.x + x * a.width, y === undefined ? undefined : a.y + y * a.height); },
+    move: (x, y) => { if (away !== 'no' || leaving !== 'no') return; wake(); const a = body.area(); body.goTo(a.x + x * a.width, y === undefined ? undefined : a.y + y * a.height); },
     care: (word) => {
       const a = careAction(characterOf(who), word);
       if (a) doCare(a);
@@ -697,7 +744,7 @@ async function start(): Promise<void> {
   on('bubble-rect', (r) => body.setBubble(r));
   let dragFrom = { x: body.x, y: body.y };
   on('drag', (go: boolean) => {
-    if (go) { wake(); dragFrom = { x: body.x, y: body.y }; return body.startDrag(); }
+    if (go) { stay(); trip++; wake(); dragFrom = { x: body.x, y: body.y }; return body.startDrag(); }
     const c = screen.getCursorScreenPoint(), d = screen.getDisplayNearestPoint(c);
     body.endDrag();
     bus.emit('user.dragged', where());
@@ -709,7 +756,7 @@ async function start(): Promise<void> {
     }
     save();
   });
-  on('petted', () => { if (life.asleep) wake(); else doCare('pet'); bus.emit('user.petted'); });
+  on('petted', () => { stay(); if (life.asleep) wake(); else doCare('pet'); bus.emit('user.petted'); });
   on('open', toggleBar);
   on('log-toggle', toggleLog);
   on('listen', () => void toggleListen());
@@ -748,6 +795,7 @@ async function start(): Promise<void> {
       { type: 'separator' }, { label: 'Search…', click: () => openBar('search') }, { label: 'Talk…', click: () => openBar('chat') }, item('Thought stream', { type: 'pet', name: 'log' }), item('Go home', { type: 'pet', name: 'home' }),
       { type: 'separator' },
       ...(away === 'no' ? [item('Tuck away', { type: 'pet', name: 'tuck' })] : [item(`Bring ${characterOf(who).name} back`, { type: 'pet', name: 'untuck' })]),
+      ...(away === 'tucked' ? [item(`Move to the ${otherSide()} side`, { type: 'pet', name: 'tail' })] : []),
       ...(away === 'hidden' ? [item('Show just the tail', { type: 'pet', name: 'tuck' })] : [item('Hide completely', { type: 'pet', name: 'hide' })]),
       { type: 'separator' },
       { label: 'Character', submenu: CHARACTER_IDS.map((id) => ({ label: `${characterOf(id).name} (${characterOf(id).species})`, type: 'radio', checked: id === who, click: () => void act({ type: 'become', character: id }) })) },

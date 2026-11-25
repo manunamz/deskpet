@@ -16,7 +16,7 @@ export class Body {
   private room = 1;
   private shrink: NodeJS.Timeout | undefined;
   dragging = false;
-  private walk: { x: number; y: number; pace: number; timer: NodeJS.Timeout; done?: () => void } | null = null;
+  private walk: { x: number; y: number; pace: number; free?: boolean; timer: NodeJS.Timeout; done?: () => void } | null = null;
   private drag: NodeJS.Timeout | undefined;
   private bubble: Rectangle | null = null;
   private win: BrowserWindow;
@@ -90,6 +90,13 @@ export class Body {
     this.tell('walk', Math.sign(tx - this.x));
   }
 
+  /** Straight sideways past the edge of the screen, or back in from it. */
+  stroll(x: number, done: () => void): void {
+    this.halt();
+    this.walk = { x, y: this.y, pace: 0.9, free: true, done, timer: setInterval(() => this.step(), FRAME) };
+    this.tell('walk', Math.sign(x - this.x));
+  }
+
   private step(): void {
     const w = this.walk!;
     const dx = w.x - this.x, dy = w.y - this.y, d = Math.hypot(dx, dy), step = (SPEED * w.pace * FRAME) / 1000;
@@ -97,7 +104,7 @@ export class Body {
       this.x = w.x;
       this.y = w.y;
       this.halt();
-      this.settle();
+      if (w.free) this.place(); else this.settle();
       w.done?.();
     } else {
       this.x += (dx / d) * step;

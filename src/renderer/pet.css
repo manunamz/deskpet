@@ -3,6 +3,8 @@
 html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; font: 14px/1.4 ui-rounded, "SF Pro Rounded", Nunito, Quicksand, system-ui, sans-serif; }
 body { position: relative; }
 #pet { --k: 1; position: absolute; left: calc(50% - 75px * var(--k)); bottom: 0; width: calc(150px * var(--k)); height: calc(190px * var(--k)); transition: width .8s, height .8s, left .8s; overflow: visible; pointer-events: none; }
+#pet { opacity: 1; }
+body.faded #pet { opacity: 0; transition: opacity .5s; }
 #pet .grab { pointer-events: all; cursor: grab; }
 /* Over a giant, only the face takes clicks; the rest of the screen stays usable. */
 body.giant #pet .grab:not(.core) { pointer-events: none; }

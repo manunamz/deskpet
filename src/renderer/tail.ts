@@ -29,13 +29,14 @@ sway.addEventListener('pointermove', (e) => {
 const release = (e: PointerEvent) => {
   if (!press) return;
   press = null;
-  if (dragging) { dragging = false; window.deskpet.send('tail-drag', false); } else if (e.type === 'pointerup') window.deskpet.send('tail-click');
+  if (dragging) { dragging = false; window.deskpet.send('tail-drag', false); hover(false); } else if (e.type === 'pointerup') window.deskpet.send('tail-click');
 };
 sway.addEventListener('pointerup', release);
 sway.addEventListener('pointercancel', release);
 document.addEventListener('contextmenu', (e) => { e.preventDefault(); window.deskpet.send('tail-menu'); });
 
 window.deskpet.on('side', (side: string) => classList.toggle('left', side === 'left'));
+window.deskpet.on('enter', () => { classList.remove('enter'); void document.body.offsetWidth; classList.add('enter'); });
 window.deskpet.on('character', (id: CharacterId) => { document.body.dataset.character = id; sway.innerHTML = TAILS[id]; });
 window.deskpet.on('life', (l: { mood: string }) => classList.toggle('wilting', l.mood === 'wilting'));
 window.deskpet.on('waiting', (yes: boolean) => { dot.hidden = !yes; classList.toggle('waiting', yes); });

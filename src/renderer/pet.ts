@@ -310,6 +310,7 @@ async function picture(): Promise<void> {
     if (key === pictured) window.deskpet.send('icon', ...both);
   } catch { pictured = ''; }
 }
+on('faded', (v: boolean) => document.body.classList.toggle('faded', v));
 on('bubble', showBubble);
 on('character', dress);
 on('layout', ({ flip, shift, scale, lift }: { flip: boolean; shift: number; scale: number; lift: number }) => {
