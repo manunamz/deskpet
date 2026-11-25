@@ -1,0 +1,6 @@
+{
+  "brain": {
+    "command": ["claude", "-p", "--model", "haiku", "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--no-session-persistence"],
+    "timeoutSeconds": 45
+  }
+}

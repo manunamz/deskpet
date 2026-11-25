@@ -1,0 +1,16 @@
+import { build } from 'esbuild';
+import { cpSync, rmSync } from 'node:fs';
+
+rmSync('dist', { recursive: true, force: true });
+const shared = { bundle: true, sourcemap: true, logLevel: 'warning' };
+await build({
+  ...shared, platform: 'node', format: 'cjs', external: ['electron'],
+  entryPoints: { main: 'src/main/main.ts', preload: 'src/main/preload.ts' },
+  outdir: 'dist', outExtension: { '.js': '.cjs' },
+});
+await build({
+  ...shared, platform: 'browser', format: 'iife',
+  entryPoints: { pet: 'src/renderer/pet.ts', bar: 'src/renderer/bar.ts' },
+  outdir: 'dist',
+});
+for (const f of ['pet.html', 'bar.html', 'pet.css', 'bar.css']) cpSync(`src/renderer/${f}`, `dist/${f}`);

@@ -1,0 +1,444 @@
+import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, nativeImage, screen, shell, type MenuItemConstructorOptions } from 'electron';
+import { spawn } from 'node:child_process';
+import { realpathSync, watchFile } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { Body, PET, WIN } from './body.ts';
+import { buildPrompt, runBrain, type Turn } from './brain.ts';
+import { Bus } from './bus.ts';
+import { homeDir, Store, type Config } from './config.ts';
+import { advance, care, mood, newLife, stage, STAGES, type CareAction, type Life, type Mood } from './life.ts';
+import { Launcher, SYSTEM, type Action, type Result } from './launcher/launcher.ts';
+import { run } from './launcher/sources.ts';
+import { Api, type Host, type Status } from './server.ts';
+import { Speech } from './speech.ts';
+import { hush, speak } from './voice.ts';
+import { ANIMATIONS, parseDirections } from '../shared/rig.ts';
+
+const HIDDEN = process.env.SPRIG_HIDDEN === '1'; // tests run without showing windows or taking the hotkey
+const BAR = { w: 620, h: 500 };
+const mac = process.platform === 'darwin';
+
+app.setPath('userData', homeDir());
+if (process.platform === 'linux') app.commandLine.appendSwitch('enable-transparent-visuals');
+if (!app.requestSingleInstanceLock()) app.quit();
+else void app.whenReady().then(start);
+
+async function start(): Promise<void> {
+  if (mac) app.dock?.hide();
+  Menu.setApplicationMenu(mac ? Menu.buildFromTemplate([{ role: 'editMenu' }]) : null);
+
+  const store = new Store(homeDir());
+  let { config, error: configError } = store.loadConfig();
+  const now = Date.now();
+  const life: Life = { ...newLife(now), ...store.read<Life>('life.json') };
+  advance(life, now, now - life.updatedAt);
+  const usage = store.read<Record<string, number>>('usage.json') ?? {};
+  const history: Turn[] = [];
+
+  const petWin = overlay(WIN.w, WIN.h, { focusable: false });
+  const barWin = overlay(BAR.w, BAR.h, mac ? { type: 'panel' } : {});
+  await Promise.all([petWin.loadFile(join(__dirname, 'pet.html')), barWin.loadFile(join(__dirname, 'bar.html'))]);
+  const tell = (channel: string, ...a: unknown[]) => { if (!petWin.isDestroyed()) petWin.webContents.send(`sprig:${channel}`, ...a); };
+  const tellBar = (channel: string, ...a: unknown[]) => { if (!barWin.isDestroyed()) barWin.webContents.send(`sprig:${channel}`, ...a); };
+
+  const bus = new Bus();
+  const speech = new Speech((b) => tell('bubble', b));
+  const body = new Body(petWin, tell, store.read('place.json'));
+  const launcher = new Launcher(() => config, usage);
+  let status: Status = 'idle';
+  let thinking: NodeJS.Timeout | undefined;
+  let lastMood: Mood = mood(life);
+  let lastStage = stage(life);
+  let barOpen = false;
+  let replyTo: string | null = null;
+  let busyUntil = 0;
+
+  // --- Pet ---
+
+  const save = () => {
+    store.write('life.json', life);
+    store.write('usage.json', usage);
+    store.write('place.json', { x: body.x, y: body.y });
+  };
+  const play = (name: string, times = 1) => {
+    busyUntil = Date.now() + ANIMATIONS[name].keyframes.at(-1)!.t * Math.max(1, times);
+    tell('animate', ANIMATIONS[name], times);
+  };
+  const sayLine = (text: string) => speech.say(text);
+  const setStatus = (s: Status) => {
+    clearTimeout(thinking);
+    status = s;
+    tell('status', s);
+  };
+  const wake = () => {
+    if (!life.asleep) return;
+    life.asleep = false;
+    tell('asleep', false);
+    play('wake');
+    bus.emit('woke');
+  };
+  const doCare = (a: CareAction) => {
+    const wasAsleep = life.asleep;
+    wake();
+    const { line, animation } = care(life, a, Date.now());
+    if (!wasAsleep || a !== 'pet') play(animation);
+    if (line) sayLine(line);
+    bus.emit('care', { action: a });
+    tick();
+  };
+  const tick = () => {
+    advance(life, Date.now());
+    const m = mood(life), s = stage(life);
+    if (m !== lastMood) { bus.emit('mood.changed', { from: lastMood, to: m }); lastMood = m; }
+    if (s !== lastStage) {
+      bus.emit('stage.changed', { from: STAGES[lastStage], to: STAGES[s] });
+      lastStage = s;
+      play('cheer');
+      sayLine(`I grew! I'm a ${STAGES[s]} now.`);
+    }
+    const idle = !barOpen && !body.dragging && !body.walking && !speech.showing && status === 'idle';
+    if (life.asleep && life.energy > 95) wake();
+    else if (!life.asleep && life.energy < 12 && idle && Date.now() > busyUntil + 30_000) {
+      life.asleep = true;
+      bus.emit('slept');
+    }
+    tell('life', { mood: m, stage: s, asleep: life.asleep });
+  };
+  const IDLE_LINES: Partial<Record<Mood, string>> = {
+    thirsty: 'My soil is getting crumbly…', tired: 'Is there any sun around here?', lonely: 'Psst. Over here.', wilting: 'I could use some looking after.',
+  };
+  let lastComplaint = 0;
+  const wander = () => {
+    setTimeout(wander, 20_000 + Math.random() * 40_000);
+    if (life.asleep || barOpen || body.dragging || body.walking || speech.showing || status !== 'idle' || Date.now() < busyUntil) return;
+    const line = IDLE_LINES[mood(life)];
+    if (line && Date.now() - lastComplaint > 45 * 60_000) {
+      lastComplaint = Date.now();
+      play('wilt');
+      sayLine(line);
+    } else if (config.wander && Math.random() < 0.4) {
+      body.goTo(body.x + (Math.random() - 0.5) * 500);
+    } else {
+      play(mood(life) === 'happy' ? ['hop', 'nod', 'spin', 'sunbathe'][Math.floor(Math.random() * 4)] : 'nod');
+    }
+  };
+  const about = () => `${mood(life)}; a ${STAGES[stage(life)]}; water ${Math.round(life.water)}, energy ${Math.round(life.energy)}, joy ${Math.round(life.joy)} out of 100`;
+
+  // --- Talking ---
+
+  const petSay = (text: string, o: { from?: string; voice?: boolean; emotion?: string; animation?: string } = {}) => speech.say(text, {
+    from: o.from,
+    onShow: () => {
+      if (o.emotion) tell('emotion', o.emotion, 8000);
+      if (o.animation) play(o.animation);
+      if (o.voice ?? config.voice) speak(text);
+    },
+  });
+  const remember = (who: Turn['who'], text: string) => {
+    history.push({ who, text });
+    if (history.length > 20) history.shift();
+  };
+  const chat = async (text: string) => {
+    if (!text.trim()) return openBar('chat');
+    wake();
+    remember('user', text);
+    const attended = api.attended;
+    bus.emit('user.message', { text });
+    if (attended) {
+      setStatus('thinking');
+      thinking = setTimeout(() => { setStatus('idle'); petSay('Nobody answered. My agent may have wandered off.', { emotion: 'worried' }); }, 120_000);
+      return;
+    }
+    if (!config.brain) {
+      petSay('No agent is connected, so I only have roots up here. Set "brain" in settings, or connect one over MCP.', { emotion: 'worried' });
+      return;
+    }
+    setStatus('thinking');
+    try {
+      const raw = await runBrain(config.brain.command, buildPrompt(life.name, about(), history), homeDir(), config.brain.timeoutSeconds * 1000);
+      const d = parseDirections(raw);
+      remember('pet', d.text);
+      petSay(d.text || '…', d);
+    } catch (e) {
+      petSay(`My brain tripped: ${(e as Error).message}`, { emotion: 'worried' });
+    } finally { setStatus('idle'); }
+  };
+
+  // --- Launcher ---
+
+  const act = async (a: Action): Promise<void> => {
+    switch (a.type) {
+      case 'open': {
+        const problem = process.platform === 'linux' && a.path.endsWith('.desktop') ? await launchDesktop(a.path) : await shell.openPath(a.path);
+        if (problem) petSay(problem, { emotion: 'worried' });
+        return;
+      }
+      case 'reveal': return shell.showItemInFolder(a.path);
+      case 'url': if (/^https?:/i.test(a.url)) await shell.openExternal(a.url); return;
+      case 'copy': clipboard.writeText(a.text); sayLine('Copied.'); return;
+      case 'care': return doCare(a.care);
+      case 'chat': return chat(a.text);
+      case 'fill': return;
+      case 'command': bus.emit('command.invoked', { id: a.id, arg: a.arg }); play('nod'); return;
+      case 'alfred': await run('osascript', ['-e', 'on run argv', '-e', 'tell application id "com.runningwithcrayons.Alfred" to search (item 1 of argv)', '-e', 'end run', '--', a.query]); return;
+      case 'system': {
+        const s = SYSTEM[a.name];
+        const argv = mac ? s.mac : s.linux;
+        if (!argv) return;
+        if (s.confirm && await speech.ask(`${s.title}? This cannot be undone.`, { choices: ['Cancel', s.title] }) !== s.title) return;
+        await run(argv[0], argv.slice(1), { timeout: 60_000 });
+        return;
+      }
+      case 'script': {
+        const how = config.scriptFilters[a.filter]?.run ?? 'open';
+        if (how === 'copy') { clipboard.writeText(a.arg); sayLine('Copied.'); }
+        else if (how === 'say') petSay(a.arg);
+        else if (Array.isArray(how)) await run(how[0], [...how.slice(1), a.arg], { timeout: 60_000 });
+        else await act(/^https?:/i.test(a.arg) ? { type: 'url', url: a.arg } : { type: 'open', path: a.arg });
+        return;
+      }
+      case 'shell': {
+        const before = status;
+        setStatus('working');
+        const { out, code } = await runShell(a.command);
+        setStatus(before === 'working' ? 'idle' : before);
+        petSay(out.trim().slice(0, 1200) || (code === 0 ? 'Done.' : `Exited with ${code}.`), { voice: false, emotion: code === 0 ? 'happy' : 'worried' });
+        return;
+      }
+      case 'pet': {
+        if (a.name === 'talk') openBar('chat');
+        else if (a.name === 'status') sayLine(`I'm ${mood(life)}. Water ${Math.round(life.water)}, sun ${Math.round(life.energy)}, joy ${Math.round(life.joy)}. A ${STAGES[stage(life)]}, ${Math.floor((Date.now() - life.bornAt) / 86400_000)} days old.`);
+        else if (a.name === 'home') { wake(); body.home(); }
+        else if (a.name === 'wander') { setConfig({ wander: !config.wander }); sayLine(config.wander ? 'Off I go, then.' : 'Staying put.'); }
+        else if (a.name === 'voice') { setConfig({ voice: !config.voice }); if (!config.voice) hush(); petSay(config.voice ? 'Can you hear me?' : 'Whispering from now on.'); }
+        else if (a.name === 'settings') await shell.openPath(store.path('config.json'));
+        else if (a.name === 'quit') app.quit();
+      }
+    }
+  };
+  const runResult = async (id: string, alt: boolean) => {
+    const r = launcher.get(id);
+    if (!r) return;
+    launcher.used(r.id);
+    bus.emit('launcher.ran', { id: r.id, title: r.title });
+    await act(alt && r.alt ? r.alt : r.action);
+  };
+  const agentRun: Host['run'] = async (id, from, signal) => {
+    const r = launcher.get(id);
+    if (!r) return { ran: false, reason: 'unknown id; search first' };
+    const free = ['care', 'fill', 'command'].includes(r.action.type);
+    const risky = r.action.type === 'shell' || r.action.type === 'script' || r.action.type === 'system';
+    if (!free) {
+      if (config.agentRun === 'deny') return { ran: false, reason: 'the user has turned this off' };
+      if (config.agentRun === 'ask' || risky) {
+        const what = describe(r);
+        // Never ask someone to approve something they cannot see all of.
+        if (what.length > 220 || /[\p{Cc}\p{Cf}]/u.test(what)) return { ran: false, reason: 'too long or unusual to show the user for approval' };
+        wake();
+        const answer = await speech.ask(`${from} wants to ${what}`, { choices: ['No', 'Allow'], timeoutMs: 60_000, signal });
+        if (answer !== 'Allow') return { ran: false, reason: 'declined' };
+      }
+    }
+    void act(r.action).catch((e) => petSay(String(e)));
+    bus.emit('launcher.ran', { id: r.id, title: r.title, by: from });
+    return { ran: true };
+  };
+
+  // --- Bar ---
+
+  function openBar(mode: 'search' | 'chat' | 'reply', prompt = ''): void {
+    body.halt();
+    wake();
+    const a = body.area();
+    const above = body.y - PET.h - BAR.h >= a.y || body.y - PET.h - a.y > a.y + a.height - body.y;
+    const y = above ? Math.max(a.y, body.y - PET.h - BAR.h + 20) : Math.min(a.y + a.height - BAR.h, body.y);
+    const x = Math.max(a.x + 8, Math.min(a.x + a.width - BAR.w - 8, body.x - BAR.w / 2));
+    barWin.setBounds({ x: Math.round(x), y: Math.round(y), width: BAR.w, height: BAR.h });
+    tellBar('open', { mode, prompt, above, tail: Math.round(body.x - x) });
+    if (!barOpen) bus.emit('bar.opened', { mode });
+    barOpen = true;
+    if (!HIDDEN) { barWin.show(); barWin.focus(); }
+    if (status === 'idle') tell('status', 'listening');
+    play('hop');
+    void launcher.refresh();
+  }
+  function closeBar(): void {
+    if (!barOpen) return;
+    barOpen = false;
+    replyTo = null;
+    barWin.hide();
+    tell('status', status);
+    bus.emit('bar.closed');
+  }
+  const toggleBar = () => { if (barOpen) closeBar(); else openBar('search'); };
+  barWin.on('blur', () => { if (!HIDDEN) closeBar(); });
+
+  // --- Settings ---
+
+  function setConfig(patch: Partial<Config>): void {
+    // A file that failed to parse is the user's to fix; do not overwrite it.
+    config = { ...config, ...patch };
+    if (!configError) store.write('config.json', config);
+  }
+  const bindHotkey = () => {
+    if (HIDDEN) return;
+    globalShortcut.unregisterAll();
+    const won = config.hotkeys.find((k) => { try { return globalShortcut.register(k, toggleBar); } catch { return false; } });
+    if (!won) sayLine('Every hotkey I know is taken. Pick one in settings, or click me twice.');
+    else if (won !== config.hotkeys[0]) sayLine(`${config.hotkeys[0]} is taken, so I'm on ${won}.`);
+  };
+  watchFile(store.path('config.json'), { interval: 2000 }, () => {
+    const keys = config.hotkeys.join();
+    const next = store.loadConfig();
+    configError = next.error;
+    if (next.error) return void petSay(`I can't read my settings: ${next.error}`, { emotion: 'worried' });
+    config = next.config;
+    if (config.hotkeys.join() !== keys) bindHotkey();
+  });
+
+  // --- Agents ---
+
+  const api = new Api({
+    bus, speech, commands: launcher.commands, toggleBar,
+    state: () => ({
+      name: life.name, mood: mood(life), stage: STAGES[stage(life)], asleep: life.asleep, status,
+      needs: { water: Math.round(life.water), energy: Math.round(life.energy), joy: Math.round(life.joy) },
+      position: where(), barOpen, saying: speech.showing?.text ?? null, cursor: bus.last,
+    }),
+    say: (o) => {
+      wake();
+      if (status === 'thinking') setStatus('idle');
+      if (o.done === undefined) remember('pet', o.text);
+      return speech.say(o.text, {
+        id: o.id, append: o.append, done: o.done, from: o.from,
+        onShow: () => {
+          if (o.emotion) tell('emotion', o.emotion, 8000);
+          if (o.animation) play(o.animation);
+          if (o.done === undefined && (o.voice ?? config.voice)) speak(o.text);
+        },
+      });
+    },
+    animate: (a, o) => { wake(); busyUntil = Date.now() + a.keyframes.at(-1)!.t * Math.max(1, o.times); tell('animate', a, o.times); },
+    stop: () => { body.halt(); busyUntil = 0; tell('stop'); },
+    pose: (p, ms) => { wake(); busyUntil = Date.now() + ms; tell('pose', p, ms); },
+    emotion: (n, ms) => tell('emotion', n, ms),
+    status: (s) => { wake(); setStatus(s); },
+    move: (x, y) => { wake(); const a = body.area(); body.goTo(a.x + x * a.width, y === undefined ? undefined : a.y + y * a.height); },
+    care: doCare,
+    search: async (q) => { await launcher.refresh(); return launcher.search(q, 20, false); },
+    run: agentRun,
+  }, store.token());
+  const port = await api.listen(config.port);
+  store.write('connection.json', { port, pid: process.pid });
+  function where() {
+    const a = body.area();
+    return { x: Number(((body.x - a.x) / a.width).toFixed(3)), y: Number(((body.y - a.y) / a.height).toFixed(3)) };
+  }
+
+  // --- Windows talking back ---
+
+  const on = (channel: string, fn: (...a: any[]) => void) => ipcMain.on(`sprig:${channel}`, (_e, ...a) => fn(...a));
+  on('hit', (over: boolean) => { if (mac) petWin.setIgnoreMouseEvents(!over, { forward: true }); });
+  on('bubble-rect', (r) => body.setBubble(r));
+  on('drag', (go: boolean) => {
+    if (go) { wake(); body.startDrag(); } else { body.endDrag(); bus.emit('user.dragged', where()); save(); }
+  });
+  on('petted', () => { if (life.asleep) wake(); else doCare('pet'); bus.emit('user.petted'); });
+  on('open', toggleBar);
+  on('answer', (id: string, answer: string | null) => speech.answer(id, answer));
+  on('dismiss', () => { speech.dismiss(); hush(); });
+  on('reply', () => { const b = speech.showing; if (b?.kind === 'ask') { openBar('reply', b.text); replyTo = b.id; } });
+  on('menu', () => Menu.buildFromTemplate(menu()).popup({ window: petWin }));
+  on('close', closeBar);
+  on('run', (id: string, alt: boolean) => { closeBar(); void runResult(id, alt).catch((e) => petSay(String(e))); });
+  on('submit', (text: string) => {
+    const id = replyTo;
+    closeBar();
+    if (id) speech.answer(id, text); else void chat(text);
+  });
+  ipcMain.handle('sprig:search', (_e, q: string) => launcher.search(q));
+  ipcMain.handle('sprig:icon', async (_e, path: string) => {
+    if (mac && path.endsWith('.app')) {
+      // getFileIcon gives apps a placeholder; Quick Look does not, once symlinks like Safari's are resolved.
+      try { return (await nativeImage.createThumbnailFromPath(realpathSync(path), { width: 64, height: 64 })).toDataURL(); } catch { /* fall through */ }
+    }
+    try { return (await app.getFileIcon(path, { size: 'normal' })).toDataURL(); } catch { return null; }
+  });
+  function menu(): MenuItemConstructorOptions[] {
+    const item = (label: string, a: Action): MenuItemConstructorOptions => ({ label, click: () => void act(a) });
+    return [
+      { label: `${life.name} is ${mood(life)}`, enabled: false }, { type: 'separator' },
+      item('Water', { type: 'care', care: 'water' }), item('Sun', { type: 'care', care: 'sun' }), item('Play', { type: 'care', care: 'play' }),
+      { type: 'separator' }, { label: 'Search…', click: () => openBar('search') }, { label: 'Talk…', click: () => openBar('chat') }, item('Go home', { type: 'pet', name: 'home' }),
+      { type: 'separator' },
+      { label: 'Wander', type: 'checkbox', checked: config.wander, click: () => setConfig({ wander: !config.wander }) },
+      { label: 'Speak aloud', type: 'checkbox', checked: config.voice, click: () => setConfig({ voice: !config.voice }) },
+      item('Settings…', { type: 'pet', name: 'settings' }), { type: 'separator' }, item('Quit', { type: 'pet', name: 'quit' }),
+    ];
+  }
+
+  app.on('second-instance', toggleBar);
+  app.on('will-quit', () => { globalShortcut.unregisterAll(); hush(); save(); });
+  for (const s of ['SIGINT', 'SIGTERM'] as const) process.on(s, () => app.quit());
+  screen.on('display-metrics-changed', () => body.settle());
+  screen.on('display-removed', () => body.settle());
+
+  if (!HIDDEN) petWin.showInactive();
+  if (mac) petWin.setIgnoreMouseEvents(true, { forward: true });
+  body.place();
+  tick();
+  setInterval(tick, 20_000);
+  setInterval(save, 60_000);
+  setTimeout(wander, 20_000);
+  if (configError) petSay(`I can't read my settings, so I'm using defaults: ${configError}`, { emotion: 'worried' });
+  bindHotkey();
+  void launcher.refresh(true);
+  if (!life.asleep) play('wave');
+}
+
+function overlay(width: number, height: number, extra: Electron.BrowserWindowConstructorOptions): BrowserWindow {
+  const w = new BrowserWindow({
+    width, height, show: false, frame: false, transparent: true, backgroundColor: '#00000000', hasShadow: false, resizable: false,
+    maximizable: false, minimizable: false, fullscreenable: false, skipTaskbar: true, alwaysOnTop: true, roundedCorners: false, ...extra,
+    webPreferences: { preload: join(__dirname, 'preload.cjs'), backgroundThrottling: false },
+  });
+  w.setAlwaysOnTop(true, 'floating');
+  w.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
+  w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  w.webContents.on('will-navigate', (e) => e.preventDefault());
+  return w;
+}
+
+function launchDesktop(path: string): Promise<string> {
+  return new Promise((res) => {
+    const child = spawn('gio', ['launch', path], { detached: true, stdio: 'ignore' });
+    child.on('error', () => res('I need gio (from glib) to open apps.'));
+    child.on('spawn', () => { child.unref(); res(''); });
+  });
+}
+
+function runShell(command: string): Promise<{ out: string; code: number | null }> {
+  return new Promise((res) => {
+    const child = spawn(process.env.SHELL || '/bin/sh', ['-lc', command], { cwd: homedir(), stdio: ['ignore', 'pipe', 'pipe'], timeout: 30_000 });
+    let out = '';
+    const take = (d: Buffer) => { if (out.length < 8000) out += d; };
+    child.stdout.on('data', take);
+    child.stderr.on('data', take);
+    child.on('error', (e) => res({ out: e.message, code: 1 }));
+    child.on('close', (code) => res({ out: out.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, ''), code }));
+  });
+}
+
+function describe(r: Result): string {
+  const a = r.action;
+  switch (a.type) {
+    case 'shell': return `run: ${a.command}`;
+    case 'open': return `open ${a.path}`;
+    case 'reveal': return `show ${a.path}`;
+    case 'url': return `open ${a.url}`;
+    case 'copy': return `copy: ${a.text}`;
+    case 'alfred': return `ask Alfred for: ${a.query}`;
+    default: return r.title;
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "name": "sprig",
+  "version": "0.1.0",
+  "description": "A desktop pet that is also a launcher, with endpoints for an agent to puppet it",
+  "type": "module",
+  "main": "dist/main.cjs",
+  "bin": {
+    "sprig": "bin/sprig.mjs"
+  },
+  "author": "manunamz",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "npm run build && node scripts/start.mjs",
+    "check": "tsc --noEmit",
+    "test": "node --test \"test/*.test.ts\"",
+    "dist": "npm run build && electron-builder"
+  },
+  "build": {
+    "appId": "dev.manunamz.sprig",
+    "productName": "Sprig",
+    "files": [
+      "dist/**",
+      "package.json"
+    ],
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "extendInfo": {
+        "LSUIElement": true
+      }
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Utility",
+      "executableArgs": [
+        "--ozone-platform=x11"
+      ]
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.8",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}
