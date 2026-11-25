@@ -149,13 +149,13 @@ export const CHARACTERS = {
     disconnected: 'the lights are on but the cat is out',
   },
   dog: {
-    name: 'Biscuit', species: 'red border collie', glyph: '🐶',
+    name: 'Rusty', species: 'red border collie', glyph: '🐶',
     stages: ['puppy', 'young dog', 'dog', 'very good dog'],
     care: {
-      water: { title: 'Feed Biscuit', verb: 'feed', glyph: '🦴', line: 'FOOD! My favourite!', animation: 'bone' },
-      sun: { title: 'Let Biscuit nap', verb: 'nap', glyph: '💤', line: 'I chased something in there.', animation: 'snooze' },
-      pet: { title: 'Rub Biscuit on the belly', verb: 'bellyrub', glyph: '🤎', line: '', animation: 'bellyrub' },
-      play: { title: 'Throw the ball for Biscuit', verb: 'fetch', glyph: '🎾', line: 'I got it! I GOT it! Again?', animation: 'fetched', trot: 2.6 },
+      water: { title: 'Feed Rusty', verb: 'feed', glyph: '🦴', line: 'FOOD! My favourite!', animation: 'bone' },
+      sun: { title: 'Let Rusty nap', verb: 'nap', glyph: '💤', line: 'I chased something in there.', animation: 'snooze' },
+      pet: { title: 'Rub Rusty on the belly', verb: 'bellyrub', glyph: '🤎', line: '', animation: 'bellyrub' },
+      play: { title: 'Throw the ball for Rusty', verb: 'fetch', glyph: '🎾', line: 'I got it! I GOT it! Again?', animation: 'fetched', trot: 2.6 },
     },
     needs: { water: 'food', energy: 'rest', joy: 'walkies' },
     moods: { thirsty: 'hungry', tired: 'pooped', lonely: 'bored', wilting: 'heartbroken' },
