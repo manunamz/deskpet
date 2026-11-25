@@ -34,6 +34,11 @@ const COMMANDS = {
     const { path, backup } = (await import('./hooks.mjs')).switchHooks(args[0] === 'on', args[1]);
     console.log(`Claude Code hooks ${args[0]} in ${path}${backup ? `\nThe file as it was: ${backup}` : ''}`);
   },
+  voices: async () => {
+    if (args[0] !== 'install') throw new Error('voices install');
+    const { installVoices } = await import('./voices.mjs');
+    console.log(`Natural voices are in ${await installVoices()}`);
+  },
   mcp: async () => (await import('./mcp.mjs')).serve(),
 };
 
@@ -53,6 +58,7 @@ if (!Object.hasOwn(COMMANDS, cmd ?? '')) {
   post <path> <json>      any other endpoint
   state | capabilities | events
   hooks on|off [folder]   react to Claude Code: everywhere, or in one project
+  voices install          fetch the natural voices (350 MB); does not turn sound on
   mcp                     MCP server on stdio`);
   process.exit(cmd ? 1 : 0);
 }

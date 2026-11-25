@@ -14,8 +14,10 @@ export interface Config {
   wander: boolean;
   /** Read the pet's words aloud. */
   voice: boolean;
-  /** Your own choice of macOS voice and words per minute, by character. */
-  voices: Partial<Record<CharacterId, { name: string; rate?: number }>>;
+  /** Use the natural voices, if they are installed. */
+  naturalVoices: boolean;
+  /** Your own choice of voice by character: a natural one with speed and pitch, or a macOS one with words per minute. */
+  voices: Partial<Record<CharacterId, { name: string; rate?: number; speed?: number; pitch?: number }>>;
   /** Let the pet use the microphone, when you press its button or the hotkey. */
   listen: boolean;
   listenHotkey: string;
@@ -41,6 +43,7 @@ export const DEFAULTS: Config = {
   port: 4747,
   wander: true,
   voice: false,
+  naturalVoices: true,
   voices: {},
   listen: false,
   listenHotkey: 'Alt+Shift+Space',

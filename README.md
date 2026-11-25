@@ -60,7 +60,11 @@ Alfred normally owns option+space. Give one of them a different key: either Alfr
 
 Both are off until you turn them on, by right-clicking the pet or in settings. Agents cannot turn on either.
 
-**Speak aloud** (`voice`). Each character has its own voice. To recast one: `"voices": { "cat": { "name": "Karen", "rate": 170 } }`; `say -v '?'` lists what your Mac has. Linux uses espeak-ng, or spd-say.
+**Speak aloud** (`voice`). Each character has its own voice. The natural ones come from [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), a small speech model that runs on this computer:
+
+    node bin/deskpet.mjs voices install   # 350 MB, plus a Python environment; needs uv or python3 3.10+
+
+It uses about 800 MB of memory while in use and is let go after ten idle minutes. Without it, or with `"naturalVoices": false`, the Mac's own voices speak; Linux uses espeak-ng or spd-say. To recast one: `"voices": { "cat": { "name": "bf_isabella", "speed": 1, "pitch": 1.1 } }`, or mix two as `"af_heart+bf_emma"`. [Kokoro's voices](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md) starting `a` or `b` speak English. A Mac voice works too: `{ "name": "Karen", "rate": 170 }`; `say -v '?'` lists them.
 
 **Listen** (`listen`). Press 🎤 or option+shift+space (`listenHotkey`) and talk; it stops when you go quiet, or when you press again. [whisper.cpp](https://github.com/ggml-org/whisper.cpp) turns it into text on this computer, the recording is deleted, and the text is sent to whoever answers chat. Speech only chats: it cannot run launcher or shell commands, or answer permission questions. The microphone is open only while the button is red.
 
@@ -101,6 +105,7 @@ When no agent is listening, chat goes to the `brain` in settings: any program th
 | `port` | `4747` | falls back to any free port; read at startup |
 | `wander` | `true` | |
 | `voice`, `listen` | `false`, `false` | sound out and in; see Sound |
+| `naturalVoices` | `true` | use Kokoro when it is installed |
 | `rampage` | `true` | whether a neglected dragon may grow |
 | `agentRun` | `"ask"` | `ask`, `allow` or `deny`. Shell, script, workflow and system commands always ask |
 | `brain` | `null` | `{ "command": [...], "timeoutSeconds": 45 }` |
@@ -112,7 +117,7 @@ When no agent is listening, chat goes to the `brain` in settings: any program th
 
 - Runs through XWayland on Wayland, since native Wayland does not let an app place its own windows. A compositor is needed for transparency.
 - If the hotkey does not fire (common on Wayland; GNOME also uses alt+space), bind a key in your desktop's settings to `node /path/to/deskpet/bin/deskpet.mjs toggle`.
-- Uses `gio` to open apps, `plocate` for files if present, and `espeak-ng` or `spd-say` for voice.
+- Uses `gio` to open apps, `plocate` for files if present, and `espeak-ng` or `spd-say` for voice. Natural voices play through `pw-play`, `paplay` or `aplay`.
 
 ## Development
 

@@ -15,6 +15,7 @@ import { Api, type Host, type Status } from './server.ts';
 import { Sessions, type Kind } from './sessions.ts';
 import { Speech } from './speech.ts';
 import { findWhisper, RATE, transcribe } from './ears.ts';
+import { NaturalVoice, blendOf } from './natural.ts';
 import { hush, speak, talking, whenTalking, type Voice } from './voice.ts';
 import { careAction, CHARACTER_IDS, characterOf, moodWord, type CharacterId } from '../shared/characters.ts';
 import { ANIMATIONS, parseDirections } from '../shared/rig.ts';
@@ -261,11 +262,18 @@ async function start(): Promise<void> {
 
   // --- Sound: both ways are off until someone turns them on ---
 
+  const natural = new NaturalVoice(store.path('kokoro'), join(__dirname, 'kokoro.py'));
+  const warm = () => { if (config.voice && config.naturalVoices) natural.warm(); };
+  const quiet = () => { hush(); natural.close(); };
   const aloud = (text: string, wanted = true) => {
     if (!config.voice || !wanted || listening) return;
     const mine = config.voices[who], own = characterOf(who).voice;
-    const v: Voice = raging ? { ...own, mac: ['Bad News', 180] } : mine ? { ...own, mac: [mine.name, mine.rate ?? own.mac[1]] } : own;
-    speak(text, v);
+    const blend = mine && blendOf(mine.name);
+    let v: Voice = own;
+    if (raging) v = { ...own, mac: ['Bad News', 180], natural: own.natural && { ...own.natural, speed: 0.85, pitch: 0.72 } };
+    else if (blend) v = { ...own, natural: { blend, speed: mine.speed, pitch: mine.pitch } };
+    else if (mine) v = { ...own, mac: [mine.name, mine.rate ?? own.mac[1]], natural: undefined };
+    speak(text, v, config.naturalVoices ? natural : undefined);
   };
   whenTalking((on) => tell('talking', on));
   speech.hold = talking;
@@ -341,6 +349,7 @@ async function start(): Promise<void> {
   const chat = async (text: string) => {
     if (!text.trim()) return openBar('chat');
     wake();
+    warm();
     remember('user', text);
     jot('you', text);
     const attended = api.attended;
@@ -529,7 +538,7 @@ async function start(): Promise<void> {
     if (keyed() !== keys) bindHotkey();
     tell('can-listen', config.listen);
     if (!config.listen && listening) tell('mic', 'cancel');
-    if (!config.voice) hush();
+    if (!config.voice) quiet();
   });
 
   // --- Agents ---
@@ -627,14 +636,14 @@ async function start(): Promise<void> {
         item(characterOf(who).temper!.taunt, { type: 'taunt' }),
       ] : []),
       { label: 'Wander', type: 'checkbox', checked: config.wander, click: () => setConfig({ wander: !config.wander }) },
-      { label: 'Speak aloud', type: 'checkbox', checked: config.voice, click: () => { setConfig({ voice: !config.voice }); if (config.voice) petSay('Hello! Can you hear me?'); else hush(); } },
+      { label: 'Speak aloud', type: 'checkbox', checked: config.voice, click: () => { setConfig({ voice: !config.voice }); if (config.voice) petSay('Hello! Can you hear me?'); else quiet(); } },
       { label: 'Listen to me (microphone)', type: 'checkbox', checked: config.listen, click: () => setListen(!config.listen) },
       item('Settings…', { type: 'pet', name: 'settings' }), { type: 'separator' }, item('Quit', { type: 'pet', name: 'quit' }),
     ];
   }
 
   app.on('second-instance', toggleBar);
-  app.on('will-quit', () => { globalShortcut.unregisterAll(); hush(); save(); });
+  app.on('will-quit', () => { globalShortcut.unregisterAll(); quiet(); save(); });
   for (const s of ['SIGINT', 'SIGTERM'] as const) process.on(s, () => app.quit());
   screen.on('display-metrics-changed', () => body.settle());
   screen.on('display-removed', () => body.settle());

@@ -1,9 +1,10 @@
-import { spawn, type ChildProcess } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import type { Natural, NaturalVoice } from './natural.ts';
 
-/** A macOS voice with words per minute, and an espeak variant with speed and pitch for Linux. */
-export interface Voice { mac: [name: string, rate: number]; linux: [voice: string, speed: number, pitch: number] }
+/** A Kokoro voice, and what stands in for it: a macOS voice with words per minute, or an espeak variant with speed and pitch for Linux. */
+export interface Voice { mac: [name: string, rate: number]; linux: [voice: string, speed: number, pitch: number]; natural?: Natural }
 
-let current: ChildProcess | null = null;
+let current: { kill(): unknown } | null = null;
 let onTalk: (talking: boolean) => void = () => {};
 
 export function whenTalking(fn: (talking: boolean) => void): void { onTalk = fn; }
@@ -26,7 +27,7 @@ export function sayable(text: string): string {
 }
 
 /** Text goes in on stdin, so nothing an agent says can be read as a flag. */
-export function speak(text: string, v: Voice): void {
+export function speak(text: string, v: Voice, natural?: NaturalVoice): void {
   hush();
   const words = sayable(text);
   if (!words) return;
@@ -50,7 +51,15 @@ export function speak(text: string, v: Voice): void {
     child.stdin!.end(words);
   };
   onTalk(true);
-  next();
+  if (!natural?.installed || !v.natural) return next();
+  const mine = { kill: () => playing?.kill() };
+  let playing: { kill(): void } | undefined;
+  current = mine;
+  playing = natural.speak(words, v.natural, (heard) => {
+    if (current !== mine) return;
+    current = null;
+    if (heard) onTalk(false); else next();
+  });
 }
 
 export function hush(): void {

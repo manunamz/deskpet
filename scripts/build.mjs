@@ -13,4 +13,5 @@ await build({
   entryPoints: { pet: 'src/renderer/pet.ts', bar: 'src/renderer/bar.ts', log: 'src/renderer/log.ts' },
   outdir: 'dist',
 });
+cpSync('src/main/kokoro.py', 'dist/kokoro.py');
 for (const f of ['pet.html', 'bar.html', 'pet.css', 'bar.css', 'log.html', 'log.css']) cpSync(`src/renderer/${f}`, `dist/${f}`);
