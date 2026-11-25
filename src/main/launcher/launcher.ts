@@ -5,6 +5,7 @@ import { basename, dirname } from 'node:path';
 import type { Config, ScriptFilter } from '../config.ts';
 import { careAction, CHARACTER_IDS, characterOf, type Character, type CharacterId } from '../../shared/characters.ts';
 import { CARE_ACTIONS, type CareAction } from '../life.ts';
+import { type Alfred, CMD, expand, type Input, type Job, type Row } from '../alfred/alfred.ts';
 import { calculate } from './calc.ts';
 import { score } from './fuzzy.ts';
 import { findApps, findFiles, listPath, type App } from './sources.ts';
@@ -23,6 +24,7 @@ export type Action =
   | { type: 'alfred'; query: string }
   | { type: 'script'; filter: number; arg: string }
   | { type: 'pet'; name: string }
+  | { type: 'workflow'; job: Job; name: string }
   | { type: 'taunt' }
   | { type: 'become'; character: CharacterId };
 
@@ -63,8 +65,10 @@ export class Launcher {
   private refreshedAt = 0;
   private config: () => Config;
   private usage: Record<string, number>;
+  private alfred: Alfred | null;
 
-  constructor(config: () => Config, usage: Record<string, number>) {
+  constructor(config: () => Config, usage: Record<string, number>, alfred: Alfred | null = null) {
+    this.alfred = alfred;
     this.config = config;
     this.usage = usage;
   }
@@ -72,7 +76,7 @@ export class Launcher {
   async refresh(force = false): Promise<void> {
     if (!force && Date.now() - this.refreshedAt < 60_000) return;
     this.refreshedAt = Date.now();
-    this.apps = await findApps();
+    [this.apps] = await Promise.all([findApps(), this.alfred?.load()]);
   }
 
   private get who(): Character { return characterOf(this.config().character); }
@@ -109,13 +113,33 @@ export class Launcher {
     const filterAt = this.config().scriptFilters.findIndex((f) => f.keyword === word);
     if (scripts && filterAt >= 0) return this.script(this.config().scriptFilters[filterAt], filterAt, rest);
 
+    const alfred = this.config().alfred ? this.alfred : null;
+    const addressed = alfred?.match(q) ?? [];
+    const filters = scripts ? addressed.filter((m) => m.input.kind !== 'keyword') : [];
+    if (alfred && filters.length) {
+      const rows = (await Promise.all(filters.map((m) => this.workflowRows(alfred, m.input, m.arg, q)))).flat();
+      const keyed = addressed.filter((m) => m.input.kind === 'keyword').map((m) => this.workflowKeyword(alfred, m.input, m.arg));
+      return [...keyed, ...rows, ...(rows.length + keyed.length ? [] : this.fallbacks(q))];
+    }
+
     const found: Ranked[] = [];
+    for (const m of addressed) found.push({ ...(m.input.kind === 'keyword' ? this.workflowKeyword(alfred!, m.input, m.arg) : this.toAlfred(m.input, q)), score: 160 });
+    for (const i of alfred?.inputs ?? []) {
+      // Not addressed yet: offer to complete the keyword.
+      const s = addressed.some((m) => m.input === i) ? 0 : Math.max(score(q, i.keyword), score(q, i.title) * 0.8);
+      if (s) found.push({ id: `keyword:${i.workflow.id}:${i.keyword}`, title: i.title.replace('{query}', '…'), subtitle: `${i.workflow.name}: type ${i.keyword}`, glyph: '🎩', iconOf: `${i.workflow.dir}/icon.png`, action: { type: 'fill', query: i.argument === 'none' ? i.keyword : `${i.keyword} ` }, score: s });
+    }
+    for (const n of alfred?.snippets ?? []) {
+      const s = n.keyword && n.keyword === q ? 130 : word === 'snip' && rest ? score(rest, n.name) : 0;
+      if (s) found.push({ id: `snippet:${n.keyword}:${n.name}`, title: n.name || n.keyword, subtitle: `Copy: ${n.text.slice(0, 80)}`, glyph: '📋', action: { type: 'copy', text: n.text }, score: s });
+    }
     const sum = calculate(q);
     if (sum !== null) found.push({ id: `calc:${q}`, title: String(sum), subtitle: 'Copy to clipboard', glyph: '🟰', action: { type: 'copy', text: String(sum) }, score: 200 });
     const url = asUrl(q);
     if (url) found.push({ id: `url:${url}`, title: url, subtitle: 'Open in browser', glyph: '🌐', action: { type: 'url', url }, score: 150 });
-    const engine = this.config().searches[word];
-    if (Object.hasOwn(this.config().searches, word) && engine && rest) {
+    const searches = { ...alfred?.searches, ...this.config().searches };
+    const engine = Object.hasOwn(searches, word) ? searches[word] : undefined;
+    if (engine && rest) {
       found.push({ id: `search:${word}:${rest}`, title: `${engine.name}: ${rest}`, subtitle: 'Search the web', glyph: '🔎', action: { type: 'url', url: fillUrl(engine.url, rest) }, score: 140 });
     }
     for (const a of this.apps) {
@@ -183,6 +207,46 @@ export class Launcher {
       // Enter walks into a folder; the modifier opens it.
       return dir ? { ...r, subtitle: 'Enter to go inside', action: { type: 'fill', query: tilde(path) + '/' }, alt: { type: 'open', path } } : r;
     });
+  }
+
+  private toAlfred(i: Input, q: string): Result {
+    return { id: `alfred:${q}`, title: i.title.replace('{query}', q.slice(i.keyword.length).trim()), subtitle: `${i.workflow.name}: continues in Alfred`, glyph: '🎩', iconOf: `${i.workflow.dir}/icon.png`, action: { type: 'alfred', query: q } };
+  }
+
+  private workflowKeyword(alfred: Alfred, i: Input, arg: string): Result {
+    const { workflow: w, object: o } = i;
+    const q = arg ? `${i.keyword} ${arg}` : i.keyword;
+    const job = (modifier: number): Action => alfred.runnable(w, o.uid, modifier)
+      ? { type: 'workflow', name: w.name, job: { workflow: w.id, object: o.uid, arg, vars: {}, modifier } }
+      : { type: 'alfred', query: q };
+    const waiting = i.argument === 'required' && !arg;
+    const base = this.toAlfred(i, q);
+    const action: Action = waiting ? { type: 'fill', query: `${i.keyword} ` } : job(0);
+    return {
+      ...base, id: `workflow:${w.id}:${o.uid}`, title: i.title.replace('{query}', arg || '…'),
+      subtitle: action.type === 'alfred' ? base.subtitle : expand(i.subtitle, arg, w.vars), action,
+      ...(!waiting && alfred.hasModifier(w, o.uid) ? { alt: job(CMD) } : {}),
+    };
+  }
+
+  private async workflowRows(alfred: Alfred, i: Input, arg: string, q: string): Promise<Result[]> {
+    const { workflow: w, object: o } = i;
+    if (i.argument === 'required' && !arg) return [this.workflowKeyword(alfred, i, arg)];
+    const rows = await alfred.rows(i, arg);
+    if (rows === undefined) return [];
+    if (rows === null) return [this.toAlfred(i, q)];
+    const job = (r: Row, modifier: number): Action => {
+      const mod = modifier && r.cmd ? r.cmd : null;
+      const given = mod?.arg ?? r.arg ?? '';
+      return alfred.runnable(w, o.uid, modifier)
+        ? { type: 'workflow', name: w.name, job: { workflow: w.id, object: o.uid, arg: given, vars: mod?.vars ?? r.vars, modifier } }
+        : { type: 'alfred', query: q };
+    };
+    return rows.map((r, n) => ({
+      id: `workflow:${w.id}:${o.uid}:${r.uid ?? `${n}:${r.title}`}`, title: r.title, subtitle: r.subtitle ?? w.name, glyph: '🎩', iconOf: r.icon ?? `${w.dir}/icon.png`,
+      action: r.valid ? job(r, 0) : { type: 'fill', query: r.autocomplete === undefined ? q : `${i.keyword}${i.spaced ? ' ' : ''}${r.autocomplete}` },
+      ...((r.cmd?.valid || (r.valid && alfred.hasModifier(w, o.uid))) ? { alt: job(r, CMD) } : {}),
+    }));
   }
 
   private async script(f: ScriptFilter, at: number, arg: string): Promise<Result[]> {

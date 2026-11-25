@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { realpathSync, watchFile } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { Alfred } from './alfred/alfred.ts';
 import { Body, PET, WIN } from './body.ts';
 import { buildPrompt, runBrain, type Turn } from './brain.ts';
 import { Bus } from './bus.ts';
@@ -54,7 +55,8 @@ async function start(): Promise<void> {
   const bus = new Bus();
   const speech = new Speech((b) => tell('bubble', b));
   const body = new Body(petWin, tell, store.read('place.json'));
-  const launcher = new Launcher(() => config, usage);
+  const alfred = new Alfred();
+  const launcher = new Launcher(() => config, usage, alfred);
   let status: Status = 'idle';
   let thinking: NodeJS.Timeout | undefined;
   let lastMood: Mood = mood(life);
@@ -268,6 +270,17 @@ async function start(): Promise<void> {
         await run(argv[0], argv.slice(1), { timeout: 60_000 });
         return;
       }
+      case 'workflow': {
+        const before = status;
+        setStatus('working');
+        await alfred.perform(a.job, {
+          copy: (t) => { clipboard.writeText(t); sayLine('Copied.'); },
+          say: (t) => { if (t.trim()) petSay(t.trim().slice(0, 1200), { voice: false }); },
+          open: async (args) => { await run('open', args, { timeout: 20_000 }); },
+        });
+        setStatus(before === 'working' ? 'idle' : before);
+        return;
+      }
       case 'script': {
         const how = config.scriptFilters[a.filter]?.run ?? 'open';
         if (how === 'copy') { clipboard.writeText(a.arg); sayLine('Copied.'); }
@@ -306,7 +319,7 @@ async function start(): Promise<void> {
     const r = launcher.get(id);
     if (!r) return { ran: false, reason: 'unknown id; search first' };
     const free = ['care', 'fill', 'command'].includes(r.action.type);
-    const risky = r.action.type === 'shell' || r.action.type === 'script' || r.action.type === 'system';
+    const risky = r.action.type === 'shell' || r.action.type === 'script' || r.action.type === 'workflow' || r.action.type === 'system';
     if (!free) {
       if (config.agentRun === 'deny') return { ran: false, reason: 'the user has turned this off' };
       if (config.agentRun === 'ask' || risky) {
@@ -447,7 +460,7 @@ async function start(): Promise<void> {
   });
   ipcMain.handle('deskpet:search', (_e, q: string) => launcher.search(q));
   ipcMain.handle('deskpet:icon', async (_e, path: string) => {
-    if (mac && path.endsWith('.app')) {
+    if (mac && /\.(app|png|jpe?g|icns)$/i.test(path)) {
       // getFileIcon gives apps a placeholder; Quick Look does not, once symlinks like Safari's are resolved.
       try { return (await nativeImage.createThumbnailFromPath(realpathSync(path), { width: 64, height: 64 })).toDataURL(); } catch { /* fall through */ }
     }
@@ -533,6 +546,7 @@ function describe(r: Result): string {
     case 'url': return `open ${a.url}`;
     case 'copy': return `copy: ${a.text}`;
     case 'alfred': return `ask Alfred for: ${a.query}`;
+    case 'workflow': return `run the Alfred workflow ${a.name}: ${r.title}${a.job.arg ? ` (${a.job.arg})` : ''}`;
     default: return r.title;
   }
 }

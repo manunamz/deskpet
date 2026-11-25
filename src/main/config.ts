@@ -22,6 +22,8 @@ export interface Config {
   searches: Record<string, { name: string; url: string }>;
   fallbackSearch: string;
   scriptFilters: ScriptFilter[];
+  /** Use the workflows, web searches and snippets installed in Alfred. */
+  alfred: boolean;
 }
 
 export const DEFAULTS: Config = {
@@ -43,6 +45,7 @@ export const DEFAULTS: Config = {
   },
   fallbackSearch: 'ddg',
   scriptFilters: [],
+  alfred: true,
 };
 
 export function homeDir(): string {

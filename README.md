@@ -42,7 +42,19 @@ Right-click → Character, type its name in the launcher, or set `character` in 
 
 Cmd/ctrl+Enter does the other thing (reveals an app or file, opens a folder).
 
-**With Alfred.** Alfred offers no way to read its results from outside, so Deskpet is its own launcher and not a true skin. It can hand any query to Alfred (last row), and `scriptFilters` in settings run scripts that print Alfred's Script Filter JSON. Alfred normally owns option+space. Give one of them a different key: either Alfred's, in its General settings, or Deskpet's, in `hotkeys`.
+**With Alfred.** If Alfred is set up on this Mac, its things work here without configuring anything:
+
+| | |
+|---|---|
+| Workflows | keyword inputs, script filters and list filters, with variables, workflow settings, icons, autocomplete and the cmd modifier |
+| Custom web searches | by their keywords |
+| Snippets | type the keyword, or `snip name`; copies. Ones with live placeholders like `{date}` are left to Alfred |
+
+Steps run here: scripts, AppleScript, open URL, open and reveal file, launch files, clipboard, notification, large type (both to the bubble), arguments and variables, junction, delay, trim, "is equal" filters and conditionals, and triggers within a workflow. A workflow is checked before it runs. If it reaches any other step, such as a file filter, chained inputs, iTunes or system commands, or `{clipboard}` placeholders, the query is handed to Alfred whole. Nothing is half run.
+
+Differences: "paste to front app" only copies, `rerun` does not refresh, only the cmd modifier is used, and hotkeys, snippet expansion and clipboard history stay with Alfred. Set `"alfred": false` to turn all this off.
+
+Alfred normally owns option+space. Give one of them a different key: either Alfred's, in its General settings, or Deskpet's, in `hotkeys`. Without Alfred, `scriptFilters` in settings runs scripts that print the same Script Filter JSON.
 
 ## Agents
 
@@ -65,9 +77,10 @@ When no agent is listening, chat goes to the `brain` in settings: any program th
 | `port` | `4747` | falls back to any free port; read at startup |
 | `wander`, `voice` | `true`, `false` | |
 | `rampage` | `true` | whether a neglected dragon may grow |
-| `agentRun` | `"ask"` | `ask`, `allow` or `deny`. Shell, script and system commands always ask |
+| `agentRun` | `"ask"` | `ask`, `allow` or `deny`. Shell, script, workflow and system commands always ask |
 | `brain` | `null` | `{ "command": [...], "timeoutSeconds": 45 }` |
 | `searches`, `fallbackSearch` | | `{q}` is replaced by the query |
+| `alfred` | `true` | use what is installed in Alfred |
 | `scriptFilters` | `[]` | `{ "keyword", "title", "command": [...], "run": "open" \| "copy" \| "say" \| [cmd] }` |
 
 ## Linux
