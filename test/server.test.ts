@@ -15,7 +15,7 @@ const host: Host = {
   state: () => ({ mood: 'happy' }),
   say: (o) => { calls.push(['say', o]); return speech.say(o.text, o); },
   animate: rec('animate'), stop: rec('stop'), pose: rec('pose'), emotion: rec('emotion'), status: rec('status'),
-  move: rec('move'), care: rec('care'), toggleBar: rec('bar'),
+  move: rec('move'), care: (w) => w === 'soak', toggleBar: rec('bar'),
   search: async () => [], run: async () => ({ ran: false, reason: 'declined' }),
 };
 const api = new Api(host, 'secret');
@@ -45,6 +45,11 @@ test('bad input gets a 400 that says why', async () => {
     assert.match(r.json.error, why);
   }
   assert.equal((await hit('GET', '/nope')).code, 404);
+});
+
+test('care takes the words the host knows', async () => {
+  assert.equal((await hit('POST', '/care', { action: 'soak' })).code, 200);
+  assert.match((await hit('POST', '/care', { action: 'flambé' })).json.error, /water, sun/);
 });
 
 test('say streams into one bubble', async () => {

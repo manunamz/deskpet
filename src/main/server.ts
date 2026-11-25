@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { timingSafeEqual } from 'node:crypto';
 import type { Bus } from './bus.ts';
-import { CARE_ACTIONS, type CareAction } from './life.ts';
+import { CARE_ACTIONS } from './life.ts';
 import type { AgentCommand, Result } from './launcher/launcher.ts';
 import type { Speech } from './speech.ts';
 import { ANIMATIONS, EMOTIONS, JOINTS, PROPS, parseAnimation, parsePose, type Animation, type Pose } from '../shared/rig.ts';
@@ -20,7 +20,8 @@ export interface Host {
   emotion(name: string, ms: number): void;
   status(s: Status): void;
   move(x: number, y: number | undefined): void;
-  care(a: CareAction): void;
+  /** False if the current character does not know the word. */
+  care(word: string): boolean;
   search(q: string): Promise<Result[]>;
   run(id: string, from: string, signal: AbortSignal): Promise<{ ran: boolean; reason?: string }>;
   toggleBar(): void;
@@ -125,7 +126,9 @@ export class Api {
       case 'POST /v1/emotion': h.emotion(oneOf(b.name, Object.keys(EMOTIONS), 'name'), num(b.ms ?? 8000, 'ms', 0, 600_000)); return { ok: true };
       case 'POST /v1/status': h.status(oneOf(b.status, STATUSES, 'status') as Status); return { ok: true };
       case 'POST /v1/move': h.move(num(b.x, 'x', 0, 1), b.y === undefined ? undefined : num(b.y, 'y', 0, 1)); return { ok: true };
-      case 'POST /v1/care': h.care(oneOf(b.action, CARE_ACTIONS, 'action') as CareAction); return h.state();
+      case 'POST /v1/care':
+        if (!h.care(str(b.action, 'action', 40))) throw new Bad(`action must be one of ${CARE_ACTIONS.join(', ')}, or a verb from GET /v1/state`);
+        return h.state();
       case 'GET /v1/search': return { results: (await h.search(q.get('q') ?? '')).map(({ id, title, subtitle, action }) => ({ id, title, subtitle, type: action.type })) };
       case 'POST /v1/run': return h.run(str(b.id, 'id', 2000), from, signal);
       case 'POST /v1/bar': h.toggleBar(); return { ok: true };

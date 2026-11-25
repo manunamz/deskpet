@@ -13,7 +13,7 @@ import { run } from './launcher/sources.ts';
 import { Api, type Host, type Status } from './server.ts';
 import { Speech } from './speech.ts';
 import { hush, speak } from './voice.ts';
-import { CHARACTER_IDS, characterOf, type CharacterId } from '../shared/characters.ts';
+import { careAction, CHARACTER_IDS, characterOf, moodWord, type CharacterId } from '../shared/characters.ts';
 import { ANIMATIONS, parseDirections } from '../shared/rig.ts';
 
 const HIDDEN = process.env.SPRIG_HIDDEN === '1'; // tests run without showing windows or taking the hotkey
@@ -89,8 +89,9 @@ async function start(): Promise<void> {
   const doCare = (a: CareAction) => {
     const wasAsleep = life.asleep;
     wake();
-    const { outcome, animation } = care(life, a, Date.now());
+    const outcome = care(life, a, Date.now());
     const me = characterOf(who);
+    const animation = outcome === 'done' ? me.care[a].animation : outcome === 'full' ? 'shake' : 'wilt';
     const line = outcome === 'done' ? me.care[a].line : me[outcome];
     if (!wasAsleep || a !== 'pet') play(animation);
     if (line) sayLine(line);
@@ -127,7 +128,7 @@ async function start(): Promise<void> {
     } else if (config.wander && Math.random() < 0.4) {
       body.goTo(body.x + (Math.random() - 0.5) * 500);
     } else {
-      play(mood(life) === 'happy' ? ['hop', 'nod', 'spin', 'sunbathe'][Math.floor(Math.random() * 4)] : 'nod');
+      play(mood(life) === 'happy' ? characterOf(who).antics[Math.floor(Math.random() * characterOf(who).antics.length)] : 'nod');
     }
   };
   /** Catches up with config.character, whether the menu or the settings file changed it. */
@@ -149,7 +150,9 @@ async function start(): Promise<void> {
     tick();
     if (!life.asleep) play('wave');
   }
-  const about = () => `${mood(life)}; a ${characterOf(who).stages[stage(life)]}; water ${Math.round(life.water)}, energy ${Math.round(life.energy)}, joy ${Math.round(life.joy)} out of 100`;
+  const feeling = () => moodWord(characterOf(who), mood(life));
+  const needs = () => (['water', 'energy', 'joy'] as const).map((n) => `${characterOf(who).needs[n]} ${Math.round(life[n])}`).join(', ');
+  const about = () => `${feeling()}; a ${characterOf(who).stages[stage(life)]}; ${needs()} out of 100`;
 
   // --- Talking ---
 
@@ -237,7 +240,7 @@ async function start(): Promise<void> {
       }
       case 'pet': {
         if (a.name === 'talk') openBar('chat');
-        else if (a.name === 'status') sayLine(`I'm ${mood(life)}. Water ${Math.round(life.water)}, sun ${Math.round(life.energy)}, joy ${Math.round(life.joy)}. A ${characterOf(who).stages[stage(life)]}, ${Math.floor((Date.now() - life.bornAt) / 86400_000)} days old.`);
+        else if (a.name === 'status') sayLine(`I'm ${feeling()}. My ${needs()}. A ${characterOf(who).stages[stage(life)]}, ${Math.floor((Date.now() - life.bornAt) / 86400_000)} days old.`);
         else if (a.name === 'home') { wake(); body.home(); }
         else if (a.name === 'wander') { setConfig({ wander: !config.wander }); sayLine(config.wander ? 'Off I go, then.' : 'Staying put.'); }
         else if (a.name === 'voice') { setConfig({ voice: !config.voice }); if (!config.voice) hush(); petSay(config.voice ? 'Can you hear me?' : 'Whispering from now on.'); }
@@ -334,6 +337,8 @@ async function start(): Promise<void> {
     state: () => ({
       name: characterOf(who).name, character: who, species: characterOf(who).species, mood: mood(life), stage: characterOf(who).stages[stage(life)], asleep: life.asleep, status,
       needs: { water: Math.round(life.water), energy: Math.round(life.energy), joy: Math.round(life.joy) },
+      feeling: feeling(), needNames: characterOf(who).needs,
+      care: Object.entries(characterOf(who).care).map(([action, c]) => ({ action, verb: c.verb, about: c.title })),
       position: where(), barOpen, saying: speech.showing?.text ?? null, cursor: bus.last,
     }),
     say: (o) => {
@@ -355,7 +360,11 @@ async function start(): Promise<void> {
     emotion: (n, ms) => tell('emotion', n, ms),
     status: (s) => { wake(); setStatus(s); },
     move: (x, y) => { wake(); const a = body.area(); body.goTo(a.x + x * a.width, y === undefined ? undefined : a.y + y * a.height); },
-    care: doCare,
+    care: (word) => {
+      const a = careAction(characterOf(who), word);
+      if (a) doCare(a);
+      return !!a;
+    },
     search: async (q) => { await launcher.refresh(); return launcher.search(q, 20, false); },
     run: agentRun,
   }, store.token());
@@ -398,8 +407,8 @@ async function start(): Promise<void> {
   function menu(): MenuItemConstructorOptions[] {
     const item = (label: string, a: Action): MenuItemConstructorOptions => ({ label, click: () => void act(a) });
     return [
-      { label: `${characterOf(who).name} is ${mood(life)}`, enabled: false }, { type: 'separator' },
-      ...(['water', 'sun', 'play'] as const).map((c) => item(characterOf(who).care[c].title, { type: 'care', care: c })),
+      { label: `${characterOf(who).name} is ${feeling()}`, enabled: false }, { type: 'separator' },
+      ...(['water', 'sun', 'pet', 'play'] as const).map((c) => item(characterOf(who).care[c].title, { type: 'care', care: c })),
       { type: 'separator' }, { label: 'Search…', click: () => openBar('search') }, { label: 'Talk…', click: () => openBar('chat') }, item('Go home', { type: 'pet', name: 'home' }),
       { type: 'separator' },
       { label: 'Character', submenu: CHARACTER_IDS.map((id) => ({ label: `${characterOf(id).name} (${characterOf(id).species})`, type: 'radio', checked: id === who, click: () => void act({ type: 'become', character: id }) })) },

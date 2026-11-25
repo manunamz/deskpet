@@ -18,7 +18,7 @@ export const TOOLS = [
   tool('pet_emotion', 'Set the facial expression.', { name: S, ms: N }, ['name'], post('/emotion')),
   tool('pet_status', 'Show what you are doing: idle, listening, thinking or working. Return it to idle when done.', { status: S }, ['status'], post('/status')),
   tool('pet_move', 'Walk to a place on screen; x and y run 0 to 1 from the top left.', { x: N, y: N }, ['x'], post('/move')),
-  tool('pet_care', 'Care for the pet: water, sun, pet or play.', { action: S }, ['action'], post('/care')),
+  tool('pet_care', 'Care for the pet. Actions are water, sun, pet and play, or the verbs this character uses, listed under care in pet_state.', { action: S }, ['action'], post('/care')),
   tool('pet_wait_for_user', 'Wait up to a minute for the user to talk to the pet or run one of your commands. Call in a loop to act as the pet. Reply with pet_say.', { wait: { ...N, description: 'seconds, up to 60' } }, [], async (a, o) => {
     const r = await call('GET', `/inbox?wait=${a.wait ?? 50}${cursor === undefined ? '' : `&after=${cursor}`}`, undefined, o);
     cursor = r.cursor;

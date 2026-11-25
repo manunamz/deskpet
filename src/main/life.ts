@@ -41,26 +41,26 @@ export function advance(l: Life, now: number, awayFor = 0): void {
 
 const COOLDOWN: Record<CareAction, number> = { water: 30 * MIN, sun: 30 * MIN, pet: 2 * MIN, play: 15 * MIN };
 
-export function care(l: Life, action: CareAction, now: number): { outcome: 'done' | 'full' | 'tired'; animation: string } {
+export function care(l: Life, action: CareAction, now: number): 'done' | 'full' | 'tired' {
   const fresh = now - (l.lastCare[action] ?? 0) >= COOLDOWN[action];
   if (fresh) { l.growth += action === 'pet' ? 0.1 : 1; l.lastCare[action] = now; }
   switch (action) {
     case 'water': {
-      if (l.water > 92) return { outcome: 'full', animation: 'shake' };
+      if (l.water > 92) return 'full';
       l.water = clamp(l.water + 40);
-      return { outcome: 'done', animation: 'drink' };
+      return 'done';
     }
     case 'sun':
       l.energy = clamp(l.energy + 25);
-      return { outcome: 'done', animation: 'sunbathe' };
+      return 'done';
     case 'pet':
       l.joy = clamp(l.joy + 8);
-      return { outcome: 'done', animation: 'nuzzle' };
+      return 'done';
     case 'play':
-      if (l.energy < 15) return { outcome: 'tired', animation: 'wilt' };
+      if (l.energy < 15) return 'tired';
       l.joy = clamp(l.joy + 25);
       l.energy = clamp(l.energy - 6);
-      return { outcome: 'done', animation: 'dance' };
+      return 'done';
   }
 }
 

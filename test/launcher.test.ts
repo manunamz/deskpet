@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DEFAULTS, type Config } from '../src/main/config.ts';
+import { careAction, CHARACTERS } from '../src/shared/characters.ts';
+import { ANIMATIONS } from '../src/shared/rig.ts';
 import { calculate } from '../src/main/launcher/calc.ts';
 import { score } from '../src/main/launcher/fuzzy.ts';
 import { asUrl, Launcher, parseScriptFilter } from '../src/main/launcher/launcher.ts';
@@ -84,10 +86,18 @@ test('desktop entries', () => {
   assert.equal(parseDesktopEntry('[Desktop Entry]\nType=Application\nName=X\nNoDisplay=true'), null);
 });
 
+test('every character fills out its care with animations that exist', () => {
+  for (const c of Object.values(CHARACTERS)) {
+    for (const name of [...Object.values(c.care).map((x) => x.animation), ...c.antics]) assert.ok(ANIMATIONS[name], `${c.name}: ${name}`);
+    const verbs = Object.entries(c.care).map(([a, x]) => careAction(c, x.verb) === a);
+    assert.ok(verbs.every(Boolean), c.name);
+  }
+});
+
 test('the launcher speaks of whichever character is here', async () => {
   const l = make({ character: 'capybara' });
   assert.equal((await l.search(''))[0].title, 'Run Yuzu a bath');
-  assert.ok((await l.search('water')).some((r) => r.id === 'care:water'));
+  assert.ok((await l.search('soak'))[0].id === 'care:soak');
   assert.deepEqual((await l.search('sprig')).find((r) => r.id.startsWith('become'))?.action, { type: 'become', character: 'sprig' });
   assert.deepEqual((await make().search('capybara'))[0].action, { type: 'become', character: 'capybara' });
 });

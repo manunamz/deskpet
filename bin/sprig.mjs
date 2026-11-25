@@ -38,7 +38,7 @@ if (!Object.hasOwn(COMMANDS, cmd ?? '')) {
   emotion <name>          set the face
   status <status>         idle, listening, thinking or working
   move <x> [y]            go to a place on screen, 0 to 1
-  care <action>           water, sun, pet or play
+  care <action>           water, sun, pet or play, or this character's word
   search <query>          launcher results as JSON
   run <id>                run a launcher result (asks you first)
   post <path> <json>      any other endpoint

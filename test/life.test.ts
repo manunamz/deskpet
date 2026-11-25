@@ -34,7 +34,7 @@ test('spamming care does not farm growth', () => {
 test('overwatering is refused', () => {
   const l = newLife(0);
   l.water = 100;
-  assert.equal(care(l, 'water', 0).animation, 'shake');
+  assert.equal(care(l, 'water', 0), 'full');
 });
 
 test('grows through stages', () => {

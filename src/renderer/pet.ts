@@ -15,6 +15,8 @@ const PROP_ART: Record<Prop, string> = {
   heart: ['18 88', '128 80'].map((p) => `<path class="line float" fill="#ef6f7c" transform="translate(${p})" d="M0 9C-14-2-8-11 0-5 8-11 14-2 0 9Z"/>`).join(''),
   note: ['16 80', '130 70'].map((p) => `<text class="float" transform="translate(${p})" font-size="24" fill="#fff" stroke="#22333b" stroke-width="3" paint-order="stroke">♪</text>`).join(''),
   dots: [0, 1, 2].map((i) => `<circle class="line float" cx="${116 + i * 12}" cy="${92 - i * 5}" r="${3.5 + i}" fill="#fffaf0"/>`).join(''),
+  tub: `<path class="line" fill="#c98f57" d="M20 142h110l-9 38q-1 5-7 5H36q-6 0-7-5z"/><path fill="none" stroke="#8d5c34" stroke-width="2" d="M48 144l3 40M75 144v40M102 144l-3 40"/><path class="line" fill="none" d="M24 160h102" style="stroke-width:4"/><ellipse class="line" cx="75" cy="142" rx="55" ry="7" fill="#9fd8e6"/>${[18, 132].map((x) => `<path fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".85" d="M${x} 128q-7-8 0-15t0-15"/>`).join('')}`,
+  melon: '<g transform="translate(75 152)"><path class="line" fill="#4f9a4d" d="M-27-12H27A27 27 0 0 1-27-12Z"/><path fill="#f0f3cf" d="M-23-11H23A23 23 0 0 1-23-11Z"/><path fill="#ec5f63" d="M-20-11H20A20 20 0 0 1-20-11Z"/><path stroke="#22333b" stroke-width="2.5" stroke-linecap="round" d="M-9-5v2M0-3v3M9-5v2"/></g>',
   bang: '<text x="122" y="90" font-size="36" font-weight="900" fill="#ffd45e" stroke="#22333b" stroke-width="4" paint-order="stroke">!</text>',
   sparkle: ['18 70', '132 62', '122 22'].map((p) => `<path class="line float" fill="#ffe08a" transform="translate(${p})" d="M0-10 3-3 10 0 3 3 0 10-3 3-10 0-3-3Z"/>`).join(''),
 };

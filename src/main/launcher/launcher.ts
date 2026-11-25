@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname } from 'node:path';
 import type { Config, ScriptFilter } from '../config.ts';
-import { CHARACTER_IDS, characterOf, type Character, type CharacterId } from '../../shared/characters.ts';
+import { careAction, CHARACTER_IDS, characterOf, type Character, type CharacterId } from '../../shared/characters.ts';
 import { CARE_ACTIONS, type CareAction } from '../life.ts';
 import { calculate } from './calc.ts';
 import { score } from './fuzzy.ts';
@@ -130,7 +130,7 @@ export class Launcher {
       const s = Math.max(score(q, title), score(q, id.split(':')[1]));
       if (s) found.push({ id, title, subtitle, glyph, action, score: s });
     };
-    for (const c of CARE_ACTIONS) add(`care:${c}`, this.who.care[c].title, this.who.care[c].glyph, 'Care', { type: 'care', care: c });
+    for (const c of CARE_ACTIONS) add(`care:${this.who.care[c].verb}`, this.who.care[c].title, this.who.care[c].glyph, 'Care', { type: 'care', care: c });
     for (const [name, title, glyph] of petItems(this.who)) add(`pet:${name}`, title, glyph, this.who.name, { type: 'pet', name });
     for (const id of CHARACTER_IDS) {
       if (id === this.config().character) continue;
@@ -148,12 +148,13 @@ export class Launcher {
 
   private homeScreen(): Result[] {
     const pick = (ids: string[]): Result[] => ids.map((id) => {
-      const [kind, name] = id.split(':');
+      const [kind, word] = id.split(':');
+      const name = kind === 'care' ? careAction(this.who, word)! : word;
       if (kind === 'care') return { id, title: this.who.care[name as CareAction].title, glyph: this.who.care[name as CareAction].glyph, subtitle: 'Care', action: { type: 'care', care: name as CareAction } };
       const p = petItems(this.who).find(([n]) => n === name)!;
       return { id, title: p[1], glyph: p[2], subtitle: this.who.name, action: { type: 'pet', name } };
     });
-    return pick(['care:water', 'care:sun', 'care:play', 'pet:status']);
+    return pick([...CARE_ACTIONS.map((c) => `care:${this.who.care[c].verb}`), 'pet:status']);
   }
 
   private chat(text: string): Result {
