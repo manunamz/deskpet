@@ -1,37 +1,24 @@
-:root { --ink: #22333b; --paper: #fffaf0; --leaf: #62a558; --leaf-lit: #8ccb6b; --bark: #a67b56; --cane: #9ccb63; --cane-lit: #cfeaa0; --cane-dark: #6f9c45; --cane-cut: #e6efbb; --pot: #3d7389; --pot-lit: #5b96a9; --face: #10203a; --bloom: #f2836b; --fur: #b57f50; --fur-lit: #e0b184; --fur-dark: #94633f; --muzzle: #a06a44; --scale: #cf5044; --scale-dark: #9c3439; --belly: #f3c987; --wing: #e88a4c; --axo: #f4adbf; --axo-dark: #dd6f92; --tin: #9fb4bd; --tin-dark: #71878f; --plate: #f4efdc; }
+:root { --ink: #22333b; --paper: #fffaf0; --leaf: #62a558; --leaf-lit: #8ccb6b; --bark: #a67b56; --cane: #9ccb63; --cane-lit: #cfeaa0; --cane-dark: #6f9c45; --cane-cut: #e6efbb; --pot: #3d7389; --pot-lit: #5b96a9; --face: #10203a; --bloom: #f2836b; --fur: #a9754a; --fur-lit: #c79468; --fur-dark: #85583a; --muzzle: #8f6142; --scale: #cf5044; --scale-dark: #9c3439; --belly: #f3c987; --wing: #e88a4c; --axo: #f4adbf; --axo-dark: #dd6f92; --tin: #9fb4bd; --tin-dark: #71878f; --plate: #f4efdc; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; user-select: none; font: 14px/1.4 ui-rounded, "SF Pro Rounded", Nunito, Quicksand, system-ui, sans-serif; }
 body { position: relative; }
 #pet { --k: 1; position: absolute; left: calc(50% - 75px * var(--k)); bottom: 0; width: calc(150px * var(--k)); height: calc(190px * var(--k)); transition: width .8s, height .8s, left .8s; overflow: visible; pointer-events: none; }
-#pet { filter: drop-shadow(0 0 2px var(--glow)) drop-shadow(0 0 6px var(--glow)); }
-body { --glow: #7fd35acc; }
-[data-character=capybara] { --glow: #f0a45acc; }
-[data-character=dragon] { --glow: #ff6a3dcc; }
-[data-character=axolotl] { --glow: #ff7fb0cc; }
-[data-character=robot] { --glow: #58c8e8cc; }
-[data-character=cat] { --glow: #ffa63fcc; }
-[data-character=dog] { --glow: #e8b46fcc; }
-[data-character=bird] { --glow: #3fb0ffcc; }
-[data-character=hamster] { --glow: #ffbe55cc; }
-[data-character=rabbit] { --glow: #c9a0f0cc; }
-[data-character=turtle] { --glow: #8fd05acc; }
 #pet .grab { pointer-events: all; cursor: grab; }
 /* Over a giant, only the face takes clicks; the rest of the screen stays usable. */
 body.giant #pet .grab:not(.core) { pointer-events: none; }
 body.flip #pet { top: 0; bottom: auto; }
 body.wilting { --leaf: #a59a4c; --leaf-lit: #c4b765; --cane: #c2b566; --cane-lit: #ddd39a; --cane-dark: #93873f; --cane-cut: #e6dfb5; --fur: #978573; --fur-lit: #ad9d8c; --fur-dark: #776859; --muzzle: #82715f; }
-body.wilting #pet { --glow: #8f9bb080; }
 body.wilting:not([data-character=sprig], [data-character=capybara], [data-character=dragon]) #root { filter: saturate(.4) brightness(.92); }
 body.raging { --scale: #e0352b; --scale-dark: #8f1620; --wing: #ff8a2b; }
-.line { stroke: #5566a8; stroke-width: 1.1; stroke-linejoin: round; stroke-linecap: round; }
-.brow { stroke: var(--face); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.line { stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.brow { stroke: var(--face); stroke-width: 3.3; stroke-linecap: round; stroke-linejoin: round; }
 /* Few steps a second: it never stops, so it has to be cheap. */
 .lick { animation: lick 2.4s steps(6) infinite; }
 .ember { opacity: 0; animation: ember 2s steps(16) infinite; }
 @keyframes lick { 25% { transform: skewX(1.6deg); } 50% { transform: skewX(-1.2deg); } 75% { transform: skewX(.8deg); } }
 @keyframes ember { 50% { opacity: 1; transform: translateY(-11px); } 100% { transform: translateY(-22px); } }
 @media (prefers-reduced-motion: reduce) { .lick, .ember { animation: none; } }
-.lid { fill: none; stroke: var(--face); stroke-width: 3.2; stroke-linecap: round; }
+.lid { fill: none; stroke: var(--face); stroke-width: 3.3; stroke-linecap: round; }
 #bubble { position: absolute; left: 12px; right: 12px; bottom: var(--lift, 196px); margin: auto; width: fit-content; max-width: 276px; min-width: 70px; padding: 9px 13px; background: var(--paper); color: var(--ink); border: 2.4px solid var(--ink); border-radius: 15px; transform: translateX(var(--shift, 0)); cursor: pointer; }
 #bubble[hidden] { display: none; }
 #bubble::after { content: ""; position: absolute; left: calc(50% - var(--shift, 0px)); bottom: -8.5px; width: 13px; height: 13px; margin-left: -7px; background: var(--paper); border: solid var(--ink); border-width: 0 2.4px 2.4px 0; transform: rotate(45deg); }
