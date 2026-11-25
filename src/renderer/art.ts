@@ -32,7 +32,7 @@ const leaf = (x: number, y: number, turn: number, s = 1) =>
   `<path class="line" fill="var(--leaf)" transform="translate(${x} ${y}) rotate(${turn}) scale(${s})" d="M0 0C-13-8-12-25 0-35 12-25 13-8 0 0Z"/>`;
 const bloom = (x: number, y: number) => `<g transform="translate(${x} ${y})">${[0, 72, 144, 216, 288].map((a) => `<circle cx="0" cy="-3.6" r="3" fill="var(--bloom)" transform="rotate(${a})"/>`).join('')}<circle r="2" fill="#ffe08a"/></g>`;
 
-const branch = (d: string, w: number) => `<path fill="none" stroke="var(--ink)" stroke-width="${w + 4.8}" stroke-linecap="round" d="${d}"/><path fill="none" stroke="var(--cane)" stroke-width="${w}" stroke-linecap="round" d="${d}"/>`;
+const branch = (d: string, w: number) => `<path fill="none" stroke="color-mix(in oklab, var(--cane) 68%, #3552c8)" stroke-width="${w + 2}" stroke-linecap="round" d="${d}"/><path fill="none" stroke="var(--cane)" stroke-width="${w}" stroke-linecap="round" d="${d}"/>`;
 
 const sprig: Art = {
   svg: `
@@ -41,7 +41,7 @@ const sprig: Art = {
   <g id="body" class="grab core"></g>
   <g id="plant" class="grab"></g>
   <g class="grab">
-    <path fill="none" stroke="var(--ink)" stroke-width="8" stroke-linecap="round" d="M34 156q41-8 82 0"/><path fill="none" stroke="var(--leaf-lit)" stroke-width="4" stroke-linecap="round" d="M34 156q41-8 82 0"/>
+    <path fill="none" stroke="color-mix(in oklab, var(--leaf-lit) 68%, #3552c8)" stroke-width="6" stroke-linecap="round" d="M34 156q41-8 82 0"/><path fill="none" stroke="var(--leaf-lit)" stroke-width="4" stroke-linecap="round" d="M34 156q41-8 82 0"/>
     <path class="line" fill="var(--pot)" d="M30 173h14v6H32zM106 173h14l-2 6h-12z"/>
     <path class="line" fill="var(--pot)" d="M24 160h102l-7 13q-1 2-4 2H35q-3 0-4-2z"/>
     <rect class="line" x="20" y="155" width="110" height="7" rx="3" fill="var(--pot-lit)"/>
@@ -68,7 +68,7 @@ const sprig: Art = {
   legs: ['58 168', '92 168'],
   arms: ['54 130', '96 130'],
   eyes: [[65, 118], [85, 118]],
-  eye: '<ellipse rx="7" ry="8.4" fill="#fffaf0"/><circle class="pupil" r="4.4" fill="var(--face)"/><circle class="pupil" cx="1.5" cy="-1.7" r="1.5" fill="#fff"/>',
+  eye: '<ellipse class="pupil" rx="5.4" ry="7.2" fill="var(--face)"/><circle class="pupil" cx="1.9" cy="-2.9" r="1.85" fill="#fff"/>',
   mouth: 132,
 };
 
@@ -82,16 +82,16 @@ const capybara: Art = {
   svg: `
   <g id="legL"><path class="line" fill="var(--fur-dark)" d="M50 168v9q-9 1-9 7h23v-16z"/></g>
   <g id="legR"><path class="line" fill="var(--fur-dark)" d="M100 168v9q9 1 9 7H86v-16z"/></g>
-  <g class="grab">
+  <g class="grab warm">
     <path class="line" fill="var(--fur)" d="M75 108c32 0 42 18 42 40 0 20-14 28-42 28s-42-8-42-28c0-22 10-40 42-40z"/>
     <path fill="var(--fur-lit)" d="M75 140c17 0 24 8 24 18s-8 14-24 14-24-4-24-14 7-18 24-18z"/>
   </g>
-  <g class="grab">
+  <g class="grab warm">
     <path class="line" fill="var(--fur-dark)" d="M49 84c-8-2-11-13-6-17 8 0 13 6 14 13z"/>
     <path class="line" fill="var(--fur-dark)" d="M101 84c8-2 11-13 6-17-8 0-13 6-14 13z"/>
     <path class="line" fill="var(--fur)" d="M62 75h26c12 0 18 7 19 18l4 16c5 6 7 13 6 20-1 13-11 20-26 20H59c-15 0-25-7-26-20-1-7 1-14 6-20l4-16c1-11 7-18 19-18z"/>
     <path fill="none" stroke="var(--fur-lit)" stroke-width="3.5" stroke-linecap="round" d="M52 84q4-5 11-5"/>
-    <path fill="var(--muzzle)" d="M58 103h34c13 0 21 9 21 22 0 14-9 21-23 21H60c-14 0-23-7-23-21 0-13 8-22 21-22z"/>
+    <path class="line" fill="var(--muzzle)" d="M58 103h34c13 0 21 9 21 22 0 14-9 21-23 21H60c-14 0-23-7-23-21 0-13 8-22 21-22z"/>
     <path fill="none" stroke="var(--face)" stroke-width="3.8" stroke-linecap="round" d="M61 113l-4 2.5M89 113l4 2.5"/>
     <path fill="none" stroke="var(--face)" stroke-width="2.2" stroke-linecap="round" d="M75 124v10"/>
     <circle id="blushL" cx="43" cy="109" r="5.5" fill="#ee7f63"/><circle id="blushR" cx="107" cy="109" r="5.5" fill="#ee7f63"/>
@@ -120,7 +120,7 @@ const dragon: Art = {
     <path class="line" fill="var(--scale)" d="M102 168q28 6 34-14l8 2-4-15-13 8 5 3q-8 14-30 6z"/></g>
   <g id="legL"><path class="line" fill="var(--scale-dark)" d="M52 164v12q-9 2-9 8h24v-18z"/></g>
   <g id="legR"><path class="line" fill="var(--scale-dark)" d="M98 164v12q9 2 9 8H83v-18z"/></g>
-  <g class="grab">
+  <g class="grab warm">
     <path class="line" fill="var(--scale)" d="M75 112c26 0 36 18 36 38 0 18-12 26-36 26s-36-8-36-26c0-20 10-38 36-38z"/>
     <path fill="var(--belly)" d="M75 132c15 0 21 10 21 22s-7 19-21 19-21-7-21-19 6-22 21-22z"/>
     <path fill="none" stroke="#d99c57" stroke-width="2.4" stroke-linecap="round" d="M59 148h32M57 158h36M62 167h26"/>
@@ -161,7 +161,7 @@ const axolotl: Art = {
   <g class="grab"><path class="line" fill="var(--axo-dark)" d="M98 158q34 8 40-26-14 4-18 10-10 8-22 4z"/></g>
   <g id="legL"><path class="line" fill="var(--axo)" d="M54 166v10q-10 2-9 8h21v-18z"/></g>
   <g id="legR"><path class="line" fill="var(--axo)" d="M96 166v10q10 2 9 8H84v-18z"/></g>
-  <g class="grab"><path class="line" fill="var(--axo)" d="M75 120c24 0 34 14 34 32 0 17-12 24-34 24s-34-7-34-24c0-18 10-32 34-32z"/><path fill="#fbd9df" d="M75 140c14 0 20 8 20 17s-7 15-20 15-20-6-20-15 6-17 20-17z"/></g>
+  <g class="grab warm"><path class="line" fill="var(--axo)" d="M75 120c24 0 34 14 34 32 0 17-12 24-34 24s-34-7-34-24c0-18 10-32 34-32z"/><path fill="#fbd9df" d="M75 140c14 0 20 8 20 17s-7 15-20 15-20-6-20-15 6-17 20-17z"/></g>
   <g id="plant" class="grab"></g>
   <g class="grab core">
     <path class="line" fill="var(--axo)" d="M75 76c30 0 46 14 46 34 0 18-18 28-46 28s-46-10-46-28c0-20 16-34 46-34z"/>
@@ -178,7 +178,7 @@ const axolotl: Art = {
   legs: ['56 168', '94 168'],
   arms: ['45 148', '105 148'],
   eyes: [[46, 106], [104, 106]],
-  eye: '<ellipse class="pupil" rx="5" ry="5.8" fill="var(--face)"/><circle class="pupil" cx="1.5" cy="-2" r="1.8" fill="#fff"/>',
+  eye: '<ellipse class="pupil" rx="5.4" ry="7.2" fill="var(--face)"/><circle class="pupil" cx="1.9" cy="-2.9" r="1.85" fill="#fff"/>',
   mouth: 119,
 };
 
@@ -213,12 +213,12 @@ const robot: Art = {
   legs: ['59 168', '91 168'],
   arms: ['43 136', '107 136'],
   eyes: [[62, 96], [88, 96]],
-  eye: '<circle r="7.5" fill="#3f7f92"/><circle class="pupil" r="4" fill="var(--face)"/><circle class="pupil" cx="1.5" cy="-1.6" r="1.6" fill="#fff"/>',
+  eye: '<ellipse class="pupil" rx="5.4" ry="7.2" fill="var(--face)"/><circle class="pupil" cx="1.9" cy="-2.9" r="1.85" fill="#fff"/>',
   mouth: 107,
 };
 
 const line = (fill: string, d: string) => `<path class="line" fill="${fill}" d="${d}"/>`;
-const tail = (color: string, d: string, w = 9) => `<path fill="none" stroke="var(--ink)" stroke-width="${w + 4.8}" stroke-linecap="round" d="${d}"/><path fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" d="${d}"/>`;
+const tail = (color: string, d: string, w = 9) => `<path fill="none" stroke="color-mix(in oklab, ${color} 68%, #3552c8)" stroke-width="${w + 2}" stroke-linecap="round" d="${d}"/><path fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" d="${d}"/>`;
 
 interface Coat { fur: string; dark: string; belly: string; head: string; face: string; back?: string; earsInFront?: boolean; blush?: [number, number] }
 
@@ -230,7 +230,7 @@ function critter(c: Coat): string {
   <g class="grab">${c.back ?? ''}</g>
   <g id="legL">${line(c.dark, 'M52 164v12q-9 1-9 8h23v-18z')}</g>
   <g id="legR">${line(c.dark, 'M98 164v12q9 1 9 8H84v-18z')}</g>
-  <g class="grab">${line(c.fur, 'M75 114c24 0 34 16 34 37 0 18-12 25-34 25s-34-7-34-25c0-21 10-37 34-37z')}<path fill="${c.belly}" d="M75 140c14 0 20 8 20 17s-7 15-20 15-20-6-20-15 6-17 20-17z"/></g>
+  <g class="grab warm">${line(c.fur, 'M75 114c24 0 34 16 34 37 0 18-12 25-34 25s-34-7-34-25c0-21 10-37 34-37z')}<path fill="${c.belly}" d="M75 140c14 0 20 8 20 17s-7 15-20 15-20-6-20-15 6-17 20-17z"/></g>
   ${c.earsInFront ? '' : plant}
   <g class="grab core">${line(c.fur, c.head)}${c.face}
     <circle id="blushL" cx="${bx}" cy="${by}" r="5.5" fill="#f2836b"/><circle id="blushR" cx="${150 - bx}" cy="${by}" r="5.5" fill="#f2836b"/>
@@ -246,19 +246,19 @@ function critter(c: Coat): string {
 const same = (s: string) => [s, s, s, s];
 const FLOWERS = `<path fill="none" stroke="var(--leaf)" stroke-width="5" stroke-linecap="round" d="M50 80q25-14 50 0"/>${bloom(54, 78)}${bloom(68, 73)}${bloom(82, 73)}${bloom(96, 78)}`;
 const PAWS = { legs: ['54 166', '96 166'] as [string, string], arms: ['45 146', '105 146'] as [string, string] };
-const BEADS = '<ellipse class="pupil" rx="5" ry="6" fill="var(--face)"/><circle class="pupil" cx="1.6" cy="-2" r="1.8" fill="#fff"/>';
+const BEADS = '<ellipse class="pupil" rx="5.4" ry="7.2" fill="var(--face)"/><circle class="pupil" cx="1.9" cy="-2.9" r="1.85" fill="#fff"/>';
 const ROUND_HEAD = 'M75 72c28 0 42 15 42 35s-16 30-42 30-42-10-42-30 14-35 42-35z';
 
 const cat: Art = {
   svg: critter({
     fur: '#eda24f', dark: '#cf7f30', belly: '#fff1dc', head: ROUND_HEAD, back: tail('#eda24f', 'M104 164q34 0 28-34-2-12 8-16'),
-    face: `<path fill="none" stroke="#b9661f" stroke-width="4" stroke-linecap="round" d="M75 76v13M64 78l2 9M86 78l-2 9M36 104l8 1M114 104l-8 1"/><path fill="#fff1dc" d="M75 112c6-3 18 0 18 9s-9 13-18 13-18-4-18-13 12-12 18-9z"/><path fill="#e8798a" d="M70 113h10l-5 6z"/>${both('<path fill="none" stroke="var(--ink)" stroke-width="1.8" stroke-linecap="round" d="M48 119l-22-4M48 124l-22 3"/>')}`,
+    face: `<path fill="none" stroke="#b9661f" stroke-width="4" stroke-linecap="round" d="M75 76v13M64 78l2 9M86 78l-2 9M36 104l8 1M114 104l-8 1"/><path fill="#fff1dc" d="M75 112c6-3 18 0 18 9s-9 13-18 13-18-4-18-13 12-12 18-9z"/><path fill="#e8798a" d="M70 113h10l-5 6z"/>${both('<path fill="none" stroke="var(--face)" opacity=".55" stroke-width="1.6" stroke-linecap="round" d="M48 119l-22-4M48 124l-22 3"/>')}`,
   }),
   stages: same(both(line('#eda24f', 'M36 104L33 60q18 4 30 18z') + '<path fill="#f7b9a8" d="M41 86l-2-16q8 3 13 8z"/>')),
   bodies: ['', '', line('#5a8fd6', 'M92 78l-14-9v18zM92 78l14-9v18z') + '<circle class="line" cx="92" cy="78" r="4" fill="#ffd45e"/>', line('#ffd45e', 'M54 78l-3-20 12 8 12-14 12 14 12-8-3 20q-21-7-42 0z')],
   sizes: [0.74, 0.87, 1, 1], crown: 100, ...PAWS,
   eyes: [[57, 102], [93, 102]],
-  eye: '<ellipse rx="7.5" ry="8" fill="#b9d66b"/><ellipse class="pupil" rx="3" ry="6.4" fill="var(--face)"/><circle class="pupil" cx="1.5" cy="-2.4" r="1.6" fill="#fff"/>',
+  eye: BEADS,
   mouth: 123,
 };
 
@@ -308,7 +308,7 @@ const hamster: Art = {
   svg: critter({
     fur: '#efb56c', dark: '#f5b9ae', belly: '#fff6e6', back: '', blush: [40, 112],
     head: 'M75 76c22 0 34 10 38 25 13 9 12 37-14 38H51c-26-1-27-29-14-38 4-15 16-25 38-25z',
-    face: '<path fill="#fff6e6" d="M75 108q8 0 12 6 18-4 20 8 0 13-15 14H58q-15-1-15-14 2-12 20-8 4-6 12-6z"/><path fill="#c9863f" d="M69 78q6 14 6 22 0-8 6-22z"/><path fill="#e8798a" d="M71 112h8l-4 5z"/><path fill="#fff" stroke="var(--ink)" stroke-width="1.6" d="M71.5 126h7v6h-7zM75 126v6"/>',
+    face: '<path fill="#fff6e6" d="M75 108q8 0 12 6 18-4 20 8 0 13-15 14H58q-15-1-15-14 2-12 20-8 4-6 12-6z"/><path fill="#c9863f" d="M69 78q6 14 6 22 0-8 6-22z"/><path fill="#e8798a" d="M71 112h8l-4 5z"/><path fill="#fff" stroke="#8d9bd0" stroke-width="1.2" d="M71.5 126h7v6h-7zM75 126v6"/>',
   }),
   stages: same(both('<circle class="line" cx="44" cy="82" r="13" fill="#efb56c"/><circle cx="44" cy="82" r="7" fill="#f5b9ae"/>')),
   bodies: ['', '', '<g transform="translate(75 68) rotate(14)"><path class="line" fill="#4a4550" d="M0-14Q11 0 0 14-11 0 0-14Z"/><path stroke="#e9e2d2" stroke-width="2" d="M0-8V8"/></g>', `<g transform="translate(75 66)">${[0, 45, 90, 135, 180, 225, 270, 315].map((d) => `<path class="line" fill="#ffd045" d="M0-9Q8-17 0-25-8-17 0-9Z" transform="rotate(${d})"/>`).join('')}<circle class="line" r="10" fill="#8a5a33"/></g>`],
@@ -319,7 +319,7 @@ const hamster: Art = {
 const rabbit: Art = {
   svg: critter({
     fur: '#e9e2dd', dark: '#d2c7c1', belly: '#fffdfa', head: 'M75 78c25 0 39 13 39 32s-14 28-39 28-39-9-39-28 14-32 39-32z', back: '<circle class="line" cx="112" cy="160" r="13" fill="#fffdfa"/>',
-    face: `<path fill="#fffdfa" d="M75 114c6-3 17 0 17 9s-8 12-17 12-17-3-17-12 11-12 17-9z"/><path fill="#e8798a" d="M70 114h10l-5 6z"/><path fill="#fff" stroke="var(--ink)" stroke-width="1.6" d="M71.5 129h7v5h-7zM75 129v5"/>${both('<path fill="none" stroke="var(--ink)" stroke-width="1.6" stroke-linecap="round" d="M50 122l-18-3M50 126l-18 4"/>')}`,
+    face: `<path fill="#fffdfa" d="M75 114c6-3 17 0 17 9s-8 12-17 12-17-3-17-12 11-12 17-9z"/><path fill="#e8798a" d="M70 114h10l-5 6z"/><path fill="#fff" stroke="#8d9bd0" stroke-width="1.2" d="M71.5 129h7v5h-7zM75 129v5"/>${both('<path fill="none" stroke="var(--face)" opacity=".5" stroke-width="1.6" stroke-linecap="round" d="M50 122l-18-3M50 126l-18 4"/>')}`,
   }),
   stages: [0.6, 0.8, 1, 1].map((s) => `<g transform="translate(75 88) scale(1 ${s}) translate(-75 -88)">${both(line('#e9e2dd', 'M50 92Q34 44 45 18q20 2 24 66z') + '<path fill="#f3bfc0" d="M54 82Q43 50 48 30q10 8 13 50z"/>')}</g>`),
   bodies: ['', '', `<g transform="translate(96 84) scale(1.5)">${bloom(0, 0)}</g>`, FLOWERS],
@@ -335,7 +335,7 @@ const turtle: Art = {
   <g id="plant" class="grab"></g>
   <g id="legL">${line('#79ab59', 'M50 162v14q-11 1-11 8h26v-18z')}</g>
   <g id="legR">${line('#79ab59', 'M100 162v14q11 1 11 8H85v-18z')}</g>
-  <g class="grab">${line('#e6d596', 'M75 130c22 0 30 8 30 22s-9 22-30 22-30-8-30-22 8-22 30-22z')}<path fill="none" stroke="#b9a660" stroke-width="2.4" d="M75 138v34M48 152h54"/></g>
+  <g class="grab warm">${line('#e6d596', 'M75 130c22 0 30 8 30 22s-9 22-30 22-30-8-30-22 8-22 30-22z')}<path fill="none" stroke="#b9a660" stroke-width="2.4" d="M75 138v34M48 152h54"/></g>
   <g class="grab core">
     ${line('#93c46f', 'M75 86c22 0 33 12 33 28s-13 26-33 26-33-10-33-26 11-28 33-28z')}
     <path fill="none" stroke="#b9dd9a" stroke-width="4" stroke-linecap="round" d="M55 98q5-6 12-6"/>

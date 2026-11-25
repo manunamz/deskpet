@@ -1,6 +1,7 @@
 import { ANIMATIONS, EMOTIONS, JOINT_NAMES, REST, samplePose, type Animation, type Joint, type Pose, type Prop } from '../shared/rig.ts';
 import type { CharacterId } from '../shared/characters.ts';
 import { ART } from './art.ts';
+import { glow, makeDefs } from './glow.ts';
 import { Mic } from './mic.ts';
 import type { Bubble } from '../main/speech.ts';
 
@@ -12,34 +13,35 @@ const PROP_ART: Record<Prop, string> = {
   none: '',
   water: `<g class="float" transform="translate(52 22)">${drop}</g><g class="float" transform="translate(98 34)">${drop}</g><g class="float" transform="translate(76 8)">${drop}</g>`,
   sun: `<g transform="translate(22 24)"><g class="turn">${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<path class="line" d="M0-17v-7" transform="rotate(${a})"/>`).join('')}</g><circle class="line" r="12" fill="#ffd45e"/></g>`,
-  zzz: ['112 92', '123 76', '135 58'].map((p, i) => `<text class="float" transform="translate(${p})" font-size="${13 + i * 4}" font-weight="800" fill="#fff" stroke="#22333b" stroke-width="3" paint-order="stroke">z</text>`).join(''),
+  zzz: ['112 92', '123 76', '135 58'].map((p, i) => `<text class="float" transform="translate(${p})" font-size="${13 + i * 4}" font-weight="800" fill="#fff" stroke="#3a4b96" stroke-width="3" paint-order="stroke">z</text>`).join(''),
   heart: ['18 88', '128 80'].map((p) => `<path class="line float" fill="#ef6f7c" transform="translate(${p})" d="M0 9C-14-2-8-11 0-5 8-11 14-2 0 9Z"/>`).join(''),
-  note: ['16 80', '130 70'].map((p) => `<text class="float" transform="translate(${p})" font-size="24" fill="#fff" stroke="#22333b" stroke-width="3" paint-order="stroke">♪</text>`).join(''),
+  note: ['16 80', '130 70'].map((p) => `<text class="float" transform="translate(${p})" font-size="24" fill="#fff" stroke="#3a4b96" stroke-width="3" paint-order="stroke">♪</text>`).join(''),
   dots: [0, 1, 2].map((i) => `<circle class="line float" cx="${116 + i * 12}" cy="${92 - i * 5}" r="${3.5 + i}" fill="#fffaf0"/>`).join(''),
   spring: `<path class="line" fill="#79cfd2" d="M-4 152q4-13 79-13t79 13l-5 34H1z"/><ellipse cx="75" cy="151" rx="74" ry="9" fill="#b4ecea"/><path fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".9" d="M22 152q9-4 18 0M104 150q9-4 18 0M66 157q9-4 18 0"/>${[[-2, 168, 17, '#7f8a90'], [152, 168, 17, '#8d989e'], [20, 176, 16, '#98a3a8'], [131, 176, 15, '#7f8a90'], [49, 180, 16, '#858f95'], [103, 180, 16, '#98a3a8'], [76, 182, 15, '#8d989e']].map(([x, y, r, c]) => `<path class="line" fill="${c}" d="M${+x - +r} ${+y + 8}q-1-${+r} ${+r * 0.6}-${+r * 1.1}t${+r} 2q${+r * 0.5} 5 ${+r * 0.4} ${+r}z"/>`).join('')}${[6, 30, 118, 142].map((x, i) => `<path fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".75" d="M${x} ${136 - (i % 2) * 10}q-8-9 0-18t0-18"/>`).join('')}`,
-  fish: '<g transform="translate(75 150)"><path class="line" fill="#7fb6cf" d="M-22 0q16-16 32 0l12-9v18L10 0q-16 16-32 0z"/><circle cx="-12" cy="-2" r="2" fill="#22333b"/></g>',
+  fish: '<g transform="translate(75 150)"><path class="line" fill="#7fb6cf" d="M-22 0q16-16 32 0l12-9v18L10 0q-16 16-32 0z"/><circle cx="-12" cy="-2" r="2" fill="#3a4b96"/></g>',
   bone: '<path class="line" fill="#fffaf0" transform="translate(75 150)" d="M-14-4H14q0-8 7-7 6 1 4 7 5 1 4 6-2 6-8 4 0 7-6 5-3-1-3-5h-24q0 5-4 6-6 1-5-6-7 1-8-4-1-5 4-6-2-6 4-7 7-1 9 7z"/>',
   seeds: ['60 152 -20', '75 148 8', '89 153 30'].map((p) => { const [x, y, r] = p.split(' '); return `<g transform="translate(${x} ${y}) rotate(${r})"><path class="line" fill="#4a4550" d="M0-11Q9 0 0 11-9 0 0-11Z"/><path stroke="#e9e2d2" stroke-width="1.8" d="M0-6V6"/></g>`; }).join(''),
   carrot: '<g transform="translate(75 148) rotate(35)"><path class="line" fill="#5fae55" d="M-3-14q-10-10-4-16 4 4 5 8 1-8 6-10 4 6-1 18z"/><path class="line" fill="#f28c38" d="M-9-14H9Q8 8 0 24-8 8-9-14Z"/><path stroke="#c96a20" stroke-width="2" d="M-8-5h6M2 3h5"/></g>',
   lettuce: '<g transform="translate(75 150)"><path class="line" fill="#8fd16a" d="M-24 6q-4-12 8-14 4-12 16-8 12-4 16 8 12 2 8 14-10 10-24 8-14 2-24-8z"/><path fill="none" stroke="#e6f7cf" stroke-width="3" stroke-linecap="round" d="M0 12V-8M0 4l-12-5M0 4l12-5"/></g>',
   yarn: '<g transform="translate(132 170)"><circle class="line" r="14" fill="#b678d1"/><path fill="none" stroke="#7d4a96" stroke-width="2" d="M-11-6q12-4 20 8M-12 3q10-2 15 8M-4-13q12 4 14 14"/><path fill="none" stroke="#7d4a96" stroke-width="2.4" stroke-linecap="round" d="M-12 8q-10 8-18 4"/></g>',
   ball: '<g transform="translate(75 150)"><circle class="line" r="12" fill="#d5e84f"/><path fill="none" stroke="#fff" stroke-width="2.5" d="M-9-7q8 7 0 14M9-7q-8 7 0 14"/></g>',
-  wheel: `<g transform="translate(75 114)"><circle r="68" fill="none" stroke="#22333b" stroke-width="9"/><circle r="68" fill="none" stroke="#f0a04b" stroke-width="5"/>${[0, 45, 90, 135, 180, 225, 270, 315].map((d) => `<path stroke="#22333b" stroke-width="4" stroke-linecap="round" d="M0-68v9" transform="rotate(${d})"/>`).join('')}</g>`,
+  wheel: `<g transform="translate(75 114)"><circle r="68" fill="none" stroke="#3a4b96" stroke-width="9"/><circle r="68" fill="none" stroke="#f0a04b" stroke-width="5"/>${[0, 45, 90, 135, 180, 225, 270, 315].map((d) => `<path stroke="#3a4b96" stroke-width="4" stroke-linecap="round" d="M0-68v9" transform="rotate(${d})"/>`).join('')}</g>`,
   coal: '<g transform="translate(75 150)"><path class="line" fill="#3b3a40" d="M-16 6l-2-9 8-9h14l11 7 1 9-8 6h-16z"/><path fill="none" stroke="#ff8a3c" stroke-width="3" stroke-linecap="round" d="M-9-2l6 4 4-7 7 5"/></g>',
   gold: [['20 168', 9], ['33 172', 11], ['125 170', 11], ['112 173', 9], ['128 62', 8], ['18 70', 8]].map(([p, r]) => `<g transform="translate(${p})"><circle class="line" r="${r}" fill="#ffd45e"/><circle r="${+r - 4}" fill="none" stroke="#d69b2d" stroke-width="2"/></g>`).join(''),
   fire: '<g transform="translate(75 136) scale(.62)"><path class="line" fill="#ff7a2f" d="M0-2c30 4 44 22 34 48-5-5-8-6-12-5 1 8-5 13-12 16 0-7-3-11-9-13-4 4-6 8-5 15-9-4-15-10-14-18-6 1-9 3-12 8C-38 24-28 4 0-2Z"/><path fill="#ffd45e" d="M0 6c15 5 21 14 17 27-8 0-12 3-16 9-4-7-9-10-17-10C-20 20-13 10 0 6Z"/></g>',
-  bubbles: [['16 96', 8], ['30 62', 5], ['128 100', 9], ['136 70', 6], ['112 46', 7], ['58 40', 5]].map(([p, r]) => `<g transform="translate(${p})"><circle r="${r}" fill="#d7f3fb" fill-opacity=".8" stroke="#22333b" stroke-width="2"/><circle cx="-2" cy="-2" r="1.8" fill="#fff"/></g>`).join(''),
-  worm: '<path d="M64 136q8 8 4 14t6 10" fill="none" stroke="#22333b" stroke-width="10" stroke-linecap="round"/><path d="M64 136q8 8 4 14t6 10" fill="none" stroke="#c97c68" stroke-width="5.5" stroke-linecap="round"/>',
+  bubbles: [['16 96', 8], ['30 62', 5], ['128 100', 9], ['136 70', 6], ['112 46', 7], ['58 40', 5]].map(([p, r]) => `<g transform="translate(${p})"><circle r="${r}" fill="#d7f3fb" fill-opacity=".8" stroke="#3a4b96" stroke-width="2"/><circle cx="-2" cy="-2" r="1.8" fill="#fff"/></g>`).join(''),
+  worm: '<path d="M64 136q8 8 4 14t6 10" fill="none" stroke="#3a4b96" stroke-width="10" stroke-linecap="round"/><path d="M64 136q8 8 4 14t6 10" fill="none" stroke="#c97c68" stroke-width="5.5" stroke-linecap="round"/>',
   candle: '<g transform="translate(126 150)"><circle cy="-28" r="22" fill="#ffd45e" opacity=".3"/><path class="line" fill="#ffc04a" d="M0-38C7-30 6-22 0-20-6-22-7-30 0-38Z"/><rect class="line" x="-8" y="-18" width="16" height="36" rx="3" fill="#fffaf0"/><path class="line" fill="#d6a24b" d="M-15 18h30l-4 8h-22z"/></g>',
   moon: '<path class="line" fill="#ffe9a3" d="M30 12a22 22 0 1 0 18 34A18 18 0 0 1 30 12Z"/><circle cx="118" cy="26" r="2.5" fill="#ffe9a3"/><circle cx="130" cy="48" r="2" fill="#ffe9a3"/>',
-  oil: '<g transform="translate(126 108) rotate(-14)"><path class="line" fill="none" d="M-12-2l-26-12" style="stroke-width:4"/><path class="line" fill="#d9a441" d="M-14-6h26v26h-26z"/><path class="line" fill="none" d="M12-2q12 8 0 18" style="stroke-width:4"/></g><path fill="#22333b" d="M88 96q5 7 0 10-5-3 0-10z"/>',
+  oil: '<g transform="translate(126 108) rotate(-14)"><path class="line" fill="none" d="M-12-2l-26-12" style="stroke-width:4"/><path class="line" fill="#d9a441" d="M-14-6h26v26h-26z"/><path class="line" fill="none" d="M12-2q12 8 0 18" style="stroke-width:4"/></g><path fill="#3a4b96" d="M88 96q5 7 0 10-5-3 0-10z"/>',
   bolt: ['22 88', '128 84'].map((p) => `<path class="line" fill="#ffd45e" transform="translate(${p})" d="M4-18-10 3h8l-4 16L10-5H2z"/>`).join(''),
-  melon: '<g transform="translate(75 152)"><path class="line" fill="#4f9a4d" d="M-27-12H27A27 27 0 0 1-27-12Z"/><path fill="#f0f3cf" d="M-23-11H23A23 23 0 0 1-23-11Z"/><path fill="#ec5f63" d="M-20-11H20A20 20 0 0 1-20-11Z"/><path stroke="#22333b" stroke-width="2.5" stroke-linecap="round" d="M-9-5v2M0-3v3M9-5v2"/></g>',
-  bang: '<text x="122" y="90" font-size="36" font-weight="900" fill="#ffd45e" stroke="#22333b" stroke-width="4" paint-order="stroke">!</text>',
+  melon: '<g transform="translate(75 152)"><path class="line" fill="#4f9a4d" d="M-27-12H27A27 27 0 0 1-27-12Z"/><path fill="#f0f3cf" d="M-23-11H23A23 23 0 0 1-23-11Z"/><path fill="#ec5f63" d="M-20-11H20A20 20 0 0 1-20-11Z"/><path stroke="#3a4b96" stroke-width="2.5" stroke-linecap="round" d="M-9-5v2M0-3v3M9-5v2"/></g>',
+  bang: '<text x="122" y="90" font-size="36" font-weight="900" fill="#ffd45e" stroke="#3a4b96" stroke-width="4" paint-order="stroke">!</text>',
   sparkle: ['18 70', '132 62', '122 22'].map((p) => `<path class="line float" fill="#ffe08a" transform="translate(${p})" d="M0-10 3-3 10 0 3 3 0 10-3 3-10 0-3-3Z"/>`).join(''),
 };
 
 svg.innerHTML = '<g id="root"></g><g id="prop"></g>';
+const defs = makeDefs(svg);
 
 let art = ART.sprig;
 let part: Record<string, SVGElement> = {};
@@ -60,6 +62,7 @@ function grow(): void {
   const at = Math.max(0, stage);
   part.plant.innerHTML = art.stages[at];
   if (art.bodies) $('#body').innerHTML = art.bodies[at];
+  glow(part.root, defs);
 }
 
 // --- State ---
@@ -136,7 +139,7 @@ function frame(now: number): boolean {
     if (Math.abs(to - pose[j]) > 0.02) moving = true;
   }
   draw(pose);
-  if (prop !== shownProp) { shownProp = prop; part.prop.innerHTML = PROP_ART[prop]; }
+  if (prop !== shownProp) { shownProp = prop; part.prop.innerHTML = PROP_ART[prop]; glow(part.prop, defs); }
   return moving;
 }
 
