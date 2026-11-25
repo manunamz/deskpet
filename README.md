@@ -27,6 +27,14 @@ Press **option+space** and your pet opens the launcher over its head. Click to p
 
 Right-click → Character, type its name in the launcher, or set `character` in settings. Each keeps its own save and personality. To add one, write its words in `src/shared/characters.ts` and draw it in `src/renderer/art.ts`.
 
+## Tucking away
+
+Type `tuck`, right-click → Tuck away, or push the pet against the side of the screen. It goes off for a nap and only its tail shows. Drag the tail anywhere along the left or right edge; click it to bring the pet back.
+
+While it is away it says nothing: messages wait, with a red dot by the tail and on the menu bar icon when there are some or a Claude session needs you. Talking to it or caring for it from the launcher fetches it. Cinder does not rampage while tucked away. `hide` leaves nothing on screen, `untuck` brings it back, and either lasts through a restart.
+
+The menu bar icon has the same menu as right-clicking (`"menuBar": false` removes it). On Linux it needs a desktop with a tray; GNOME needs an extension.
+
 ## Launcher
 
 | Type | Get |
@@ -104,6 +112,7 @@ When no agent is listening, chat goes to the `brain` in settings: any program th
 | `hotkeys` | `["Alt+Space", "Control+Alt+Space"]` | first free one wins |
 | `port` | `4747` | falls back to any free port; read at startup |
 | `wander` | `true` | |
+| `menuBar` | `true` | an icon in the menu bar or tray |
 | `voice`, `listen` | `false`, `false` | sound out and in; see Sound |
 | `naturalVoices` | `true` | use Kokoro when it is installed |
 | `rampage` | `true` | whether a neglected dragon may grow |

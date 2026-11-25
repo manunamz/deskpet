@@ -15,7 +15,7 @@ const host: Host = {
   state: () => ({ mood: 'happy' }),
   say: (o) => { calls.push(['say', o]); return speech.say(o.text, o); },
   animate: rec('animate'), stop: rec('stop'), pose: rec('pose'), emotion: rec('emotion'), status: rec('status'),
-  move: rec('move'), care: (w) => w === 'soak', toggleBar: rec('bar'), toggleLog: rec('stream'), log: rec('log'), claude: rec('claude'),
+  move: rec('move'), care: (w) => w === 'soak', toggleBar: rec('bar'), toggleLog: rec('stream'), tuck: rec('tuck'), log: rec('log'), claude: rec('claude'),
   search: async () => [], run: async () => ({ ran: false, reason: 'declined' }),
 };
 const api = new Api(host, 'secret');

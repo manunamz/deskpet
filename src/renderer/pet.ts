@@ -1,6 +1,7 @@
 import { ANIMATIONS, EMOTIONS, JOINT_NAMES, REST, samplePose, type Animation, type Joint, type Pose, type Prop } from '../shared/rig.ts';
 import type { CharacterId } from '../shared/characters.ts';
 import { ART } from './art.ts';
+import { icon } from './icon.ts';
 import { Mic } from './mic.ts';
 import type { Bubble } from '../main/speech.ts';
 
@@ -297,6 +298,18 @@ on('mic', async (what: 'start' | 'stop' | 'cancel' | 'off') => {
 on('busy', (v: boolean) => document.body.classList.toggle('busy', v));
 on('asleep', (v: boolean) => { asleep = v; });
 on('walk', (dir: number) => { walking = dir || 0; });
+/** Keeps the menu bar's picture of the pet up to date. */
+let pictured = '';
+async function picture(): Promise<void> {
+  const key = `${document.body.dataset.character} ${stage}`;
+  if (key === pictured || stage < 0) return;
+  pictured = key;
+  const mac = navigator.userAgent.includes('Mac'), root = $<SVGGElement>('#root');
+  try {
+    const both = await Promise.all([icon(root, art, mac, false), icon(root, art, mac, true)]);
+    if (key === pictured) window.deskpet.send('icon', ...both);
+  } catch { pictured = ''; }
+}
 on('bubble', showBubble);
 on('character', dress);
 on('layout', ({ flip, shift, scale, lift }: { flip: boolean; shift: number; scale: number; lift: number }) => {
@@ -313,6 +326,7 @@ on('life', (l: { mood: string; stage: number; asleep: boolean }) => {
   document.body.classList.toggle('wilting', l.mood === 'wilting');
   document.body.classList.toggle('raging', l.mood === 'raging');
   if (l.stage !== stage) { stage = l.stage; grow(); }
+  void picture();
 });
 dress('sprig');
 loop();

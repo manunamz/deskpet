@@ -52,6 +52,7 @@ Being subscribed to `user.message` makes you the one who answers: the pet shows 
 | `POST /commands` | `{ id, title, subtitle?, keyword?, glyph? }` adds a launcher entry; choosing it sends you `command.invoked` with `{ id, arg }` |
 | `GET /commands`, `DELETE /commands/:id` | Commands last until the app quits |
 | `POST /bar` | Toggles the launcher |
+| `POST /tuck` | `{ to?: "tucked" \| "hidden" \| "no", side?: "left" \| "right", y?: 0 to 1 }`. Tucks the pet away, hides it, or brings it back; `away` in `GET /state` says which. While it is away, what you say waits and questions can time out unseen |
 | `POST /care` | `{ action: "water" \| "sun" \| "pet" \| "play" }`, or the character's own verb (Yuzu: `soak`, `snack`, `scratch`, `balance`). `GET /state` lists them under `care`, with `needNames` for what the needs mean, plus `size` and `rampaging` |
 
 ## MCP

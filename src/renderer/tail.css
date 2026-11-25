@@ -1,0 +1,16 @@
+#tail { position: absolute; inset: 0; width: 96px; height: 96px; overflow: hidden; pointer-events: none; }
+body.left #tail { transform: scaleX(-1); }
+#sway { pointer-events: all; cursor: grab; transform-origin: 96px 48px; animation: nap 9s steps(5) infinite; }
+body.near #sway { animation: flick .7s steps(6) infinite; }
+body.wilting #sway { filter: saturate(.4) brightness(.92); }
+/* Breathing, and now and then a flick. Few steps, as it never stops. */
+@keyframes nap { 0%, 24%, 48%, 72%, 100% { transform: rotate(0); } 12%, 36%, 60% { transform: rotate(2deg); } 79% { transform: rotate(-8deg); } 86% { transform: rotate(5deg); } 93% { transform: rotate(-3deg); } }
+@keyframes flick { 50% { transform: rotate(-9deg); } }
+#snore { position: absolute; top: 14px; left: 48px; font-weight: 800; font-size: 14px; color: #fff; -webkit-text-stroke: 3px #22333b; paint-order: stroke; opacity: 0; pointer-events: none; animation: snore 6s steps(24) infinite; }
+body.left #snore { left: 36px; }
+@keyframes snore { 0%, 40% { opacity: 0; transform: none; } 55% { opacity: 1; } 100% { opacity: 0; transform: translate(0, -14px); } }
+body.waiting #snore { display: none; }
+#dot { position: absolute; top: 6px; right: 8px; width: 15px; height: 15px; border: 2.4px solid var(--ink); border-radius: 50%; background: #ef6f5c; pointer-events: none; }
+#dot[hidden] { display: none; }
+body.left #dot { right: auto; left: 8px; }
+@media (prefers-reduced-motion: reduce) { #sway, body.near #sway, #snore { animation: none; } }

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, nativeImage, screen, session, systemPreferences, shell, type MenuItemConstructorOptions } from 'electron';
+import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, nativeImage, screen, session, systemPreferences, shell, Tray, type MenuItemConstructorOptions } from 'electron';
 import { spawn } from 'node:child_process';
 import { existsSync, realpathSync, watchFile } from 'node:fs';
 import { homedir } from 'node:os';
@@ -14,6 +14,8 @@ import { run } from './launcher/sources.ts';
 import { Api, type Host, type Status } from './server.ts';
 import { Sessions, type Kind } from './sessions.ts';
 import { Speech } from './speech.ts';
+import { atSide, spotNear, TAIL, type Away, type Side, type Spot } from './edge.ts';
+import { Tail } from './tuck.ts';
 import { findWhisper, RATE, transcribe } from './ears.ts';
 import { NaturalVoice, blendOf } from './natural.ts';
 import { hush, speak, talking, whenTalking, type Voice } from './voice.ts';
@@ -53,9 +55,14 @@ async function start(): Promise<void> {
 
   const petWin = overlay(WIN.w, WIN.h, { focusable: false });
   const barWin = overlay(BAR.w, BAR.h, mac ? { type: 'panel' } : {});
+  const tailWin = overlay(TAIL.w, TAIL.h, { focusable: false });
   const logWin = overlay(LOG.w, LOG.h, { ...(mac ? { type: 'panel' } : {}), resizable: true, minWidth: 260, minHeight: 180 });
-  await Promise.all([logWin.loadFile(join(__dirname, 'log.html')), petWin.loadFile(join(__dirname, 'pet.html')), barWin.loadFile(join(__dirname, 'bar.html'))]);
-  const tell = (channel: string, ...a: unknown[]) => { if (!petWin.isDestroyed()) petWin.webContents.send(`deskpet:${channel}`, ...a); };
+  await Promise.all([tailWin.loadFile(join(__dirname, 'tail.html')), logWin.loadFile(join(__dirname, 'log.html')), petWin.loadFile(join(__dirname, 'pet.html')), barWin.loadFile(join(__dirname, 'bar.html'))]);
+  const tellTail = (channel: string, ...a: unknown[]) => { if (!tailWin.isDestroyed()) tailWin.webContents.send(`deskpet:${channel}`, ...a); };
+  const tell = (channel: string, ...a: unknown[]) => {
+    if (!petWin.isDestroyed()) petWin.webContents.send(`deskpet:${channel}`, ...a);
+    if (channel === 'character' || channel === 'life') tellTail(channel, ...a);
+  };
   const tellBar = (channel: string, ...a: unknown[]) => { if (!barWin.isDestroyed()) barWin.webContents.send(`deskpet:${channel}`, ...a); };
 
   const tellLog = (channel: string, ...a: unknown[]) => { if (!logWin.isDestroyed()) logWin.webContents.send(`deskpet:${channel}`, ...a); };
@@ -73,15 +80,21 @@ async function start(): Promise<void> {
   let replyTo: string | null = null;
   let busyUntil = 0;
   let raging = false;
+  const left = store.read<{ away: Away; spot: Spot; back: { x: number; y: number } }>('away.json');
+  let away: Away = left?.away === 'tucked' || left?.away === 'hidden' ? left.away : 'no';
+  let leaving: Away = 'no'; // on its way there
+  let back = left?.back ?? { x: body.x, y: body.y };
+  const tail = new Tail(tailWin, tellTail, left?.spot ?? spotNear({ x: body.area().x + body.area().width, y: body.area().y + body.area().height * 0.7 }, body.area()));
 
   // --- Thought stream ---
 
   let logOpen = false, logMoved = false, logPlacing = false;
   const sessions = new Sessions({
-    changed: () => { sendTabs(); showStatus(); },
+    changed: () => { sendTabs(); showStatus(); noticed(); },
     entry: (id, e) => { if (logOpen) tellLog('log-entry', id, e); },
     needs: (name, asking) => {
       bus.emit('claude.needs', { name });
+      noticed();
       if (asking) { wake(); play('startle'); }
       if (asking || !life.asleep) sayLine(asking ? `${name} needs you.` : `${name} is waiting for you.`);
     },
@@ -126,13 +139,15 @@ async function start(): Promise<void> {
   const save = () => {
     store.write(lifeFile(who), life);
     store.write('usage.json', usage);
-    store.write('place.json', { x: body.x, y: body.y });
+    store.write('place.json', away === 'no' && leaving === 'no' ? { x: body.x, y: body.y } : back);
+    store.write('away.json', { away: leaving === 'no' ? away : leaving, spot: tail.spot, back });
   };
   const play = (name: string, times = 1) => {
     busyUntil = Date.now() + ANIMATIONS[name].keyframes.at(-1)!.t * Math.max(1, times);
     tell('animate', ANIMATIONS[name], times);
   };
-  const sayLine = (text: string) => petSay(text);
+  /** Small talk. There is no point keeping it for later. */
+  const sayLine = (text: string) => { if (away === 'no') petSay(text); };
   const setStatus = (s: Status) => {
     clearTimeout(thinking);
     status = s;
@@ -147,7 +162,7 @@ async function start(): Promise<void> {
     tell('busy', a !== 'idle');
   };
   const wake = () => {
-    if (!life.asleep) return;
+    if (!life.asleep || away !== 'no') return;
     life.asleep = false;
     tell('asleep', false);
     play('wake');
@@ -165,7 +180,7 @@ async function start(): Promise<void> {
       if (!wasAsleep || a !== 'pet') play(animation);
       if (line) sayLine(line);
     };
-    if (trot) {
+    if (trot && away === 'no') {
       const from = body.x, area = body.area();
       const out = from - area.x > area.width / 2 ? -1 : 1;
       const runner = who;
@@ -177,14 +192,14 @@ async function start(): Promise<void> {
   const tick = () => {
     const temper = characterOf(who).temper;
     advance(life, Date.now(), { temper: !!temper });
-    const loose = !!temper && config.rampage;
+    const loose = !!temper && config.rampage && away === 'no';
     body.setScale(loose ? bulk(life, body.limit) : 1);
     const furious = loose && life.heat >= RAMPAGE;
     if (furious !== raging) {
       raging = furious;
       bus.emit(raging ? 'rampage.started' : 'rampage.ended');
       if (raging) rampage();
-      else { body.halt(); petSay(temper?.calmed ?? ''); }
+      else { body.halt(); if (away === 'no') petSay(temper?.calmed ?? ''); }
     }
     const m = mood(life), s = stage(life);
     if (m !== lastMood) { bus.emit('mood.changed', { from: lastMood, to: m }); lastMood = m; }
@@ -195,7 +210,8 @@ async function start(): Promise<void> {
       sayLine(`I grew! I'm a ${characterOf(who).stages[s]} now.`);
     }
     const idle = !barOpen && !body.dragging && !body.walking && !speech.showing && status === 'idle';
-    if (life.asleep && life.energy > 95) wake();
+    if (away !== 'no') life.asleep = true;
+    else if (life.asleep && life.energy > 95) wake();
     else if (!life.asleep && life.energy < 12 && !(loose && life.heat > 15) && idle && Date.now() > busyUntil + 30_000) {
       life.asleep = true;
       bus.emit('slept');
@@ -223,7 +239,7 @@ async function start(): Promise<void> {
   let lastComplaint = 0;
   const wander = () => {
     setTimeout(wander, 20_000 + Math.random() * 40_000);
-    if (life.asleep || raging || listening || barOpen || body.dragging || body.walking || speech.showing || status !== 'idle' || Date.now() < busyUntil) return;
+    if (away !== 'no' || leaving !== 'no' || life.asleep || raging || listening || barOpen || body.dragging || body.walking || speech.showing || status !== 'idle' || Date.now() < busyUntil) return;
     const line = characterOf(who).complaints[mood(life)];
     if (line && Date.now() - lastComplaint > 45 * 60_000) {
       lastComplaint = Date.now();
@@ -286,6 +302,7 @@ async function start(): Promise<void> {
   };
   const toggleListen = async () => {
     if (!config.listen) return;
+    comeOut();
     if (listening) return tell('mic', 'stop');
     if (!ears()) return void petSay('I have no ears yet. The README says how to install Whisper.', { emotion: 'worried' });
     if (mac && !HIDDEN && !await systemPreferences.askForMediaAccess('microphone')) return void petSay('macOS will not let me use the microphone. See Privacy & Security in System Settings.', { emotion: 'worried' });
@@ -332,6 +349,83 @@ async function start(): Promise<void> {
   });
   session.defaultSession.setPermissionCheckHandler((wc, permission) => permission === 'media' && wc === petWin.webContents && listening && config.listen);
 
+  // --- Tucked away ---
+
+  speech.changed = () => noticed();
+  let tray: Tray | null = null;
+  let icons: { plain: string; dotted: string } | null = null;
+  /** Something to say, or a session that needs its human, while nobody can see the pet. */
+  const waiting = () => away !== 'no' && (speech.waiting > 0 || sessions.activity === 'needs');
+  function noticed(): void {
+    tellTail('waiting', waiting());
+    if (HIDDEN || !icons) return;
+    if (!config.menuBar) { tray?.destroy(); tray = null; return; }
+    const image = nativeImage.createEmpty();
+    image.addRepresentation({ scaleFactor: 2, width: 44, height: 44, dataURL: waiting() ? icons.dotted : icons.plain });
+    if (mac) image.setTemplateImage(true);
+    if (!tray) {
+      tray = new Tray(image);
+      if (mac) for (const e of ['click', 'right-click'] as const) tray.on(e as 'click', () => tray?.popUpContextMenu(Menu.buildFromTemplate(menu())));
+    } else tray.setImage(image);
+    tray.setToolTip(`${characterOf(who).name}${away === 'no' ? '' : waiting() ? ' has something for you' : ' is napping'}`);
+    if (!mac) tray.setContextMenu(Menu.buildFromTemplate(menu()));
+  }
+  function present(): void {
+    if (!HIDDEN) {
+      if (away === 'no') petWin.showInactive(); else petWin.hide();
+      if (away === 'tucked') { tail.settle(); tailWin.showInactive(); } else tailWin.hide();
+    }
+    noticed();
+  }
+  function tuck(to: 'tucked' | 'hidden', o: { side?: Side; y?: number } = {}, placed = false): void {
+    if (o.side || o.y !== undefined) {
+      const a = tail.area();
+      tail.put(spotNear({ x: tail.spot.x, y: o.y === undefined ? tail.spot.y : a.y + o.y * a.height }, a, o.side ?? tail.spot.side));
+      save();
+    }
+    if (away !== 'no') { away = to; present(); return save(); }
+    if (leaving !== 'no') return;
+    leaving = to;
+    if (listening) tell('mic', 'cancel');
+    closeBar();
+    hush();
+    if (!placed) back = { x: body.x, y: body.y };
+    const gone = () => {
+      if (leaving === 'no') return;
+      away = leaving;
+      leaving = 'no';
+      life.asleep = true;
+      speech.pause(true);
+      bus.emit('tucked', { to: away });
+      present();
+      tick();
+      save();
+    };
+    if (placed || to === 'hidden' || HIDDEN) return gone();
+    const s = tail.spot, far = Math.hypot(s.x - body.x, s.y - body.y);
+    body.goTo(s.x, s.y + PET.h / 2, gone, Math.max(2, far / 100));
+    // Dragged or sent elsewhere on the way, it still goes.
+    setTimeout(gone, 2500);
+  }
+  function comeOut(): void {
+    if (leaving !== 'no') { leaving = 'no'; body.goTo(back.x, back.y, undefined, 3); }
+    if (away === 'no') return;
+    const was = away;
+    away = 'no';
+    if (was === 'tucked') {
+      body.x = tail.spot.x;
+      body.y = tail.spot.y + PET.h / 2;
+    } else { body.x = back.x; body.y = back.y; }
+    body.settle();
+    wake();
+    bus.emit('untucked');
+    present();
+    tick();
+    if (was === 'tucked') body.goTo(back.x, back.y, undefined, Math.max(2, Math.hypot(back.x - body.x, back.y - body.y) / 110));
+    speech.pause(false);
+    save();
+  }
+
   // --- Talking ---
 
   const petSay = (text: string, o: { from?: string; voice?: boolean; emotion?: string; animation?: string } = {}) => speech.say(text, {
@@ -348,6 +442,7 @@ async function start(): Promise<void> {
   };
   const chat = async (text: string) => {
     if (!text.trim()) return openBar('chat');
+    comeOut();
     wake();
     warm();
     remember('user', text);
@@ -380,7 +475,9 @@ async function start(): Promise<void> {
 
   // --- Launcher ---
 
-  const act = async (a: Action): Promise<void> => {
+  const act = async (a: Action, byUser = true): Promise<void> => {
+    // Asking something of the pet itself fetches it.
+    if (byUser && (a.type === 'care' || a.type === 'taunt' || a.type === 'system' && SYSTEM[a.name].confirm || a.type === 'pet' && (a.name === 'status' || a.name === 'home'))) comeOut();
     switch (a.type) {
       case 'open': {
         const problem = process.platform === 'linux' && a.path.endsWith('.desktop') ? await launchDesktop(a.path) : await shell.openPath(a.path);
@@ -440,6 +537,9 @@ async function start(): Promise<void> {
       case 'pet': {
         if (a.name === 'talk') openBar('chat');
         else if (a.name === 'status') sayLine(`I'm ${feeling()}. My ${needs()}. A ${characterOf(who).stages[stage(life)]}, ${Math.floor((Date.now() - life.bornAt) / 86400_000)} days old.`);
+        else if (a.name === 'tuck') tuck('tucked');
+        else if (a.name === 'untuck') comeOut();
+        else if (a.name === 'hide') tuck('hidden');
         else if (a.name === 'log') toggleLog();
         else if (a.name === 'home') { wake(); body.home(); }
         else if (a.name === 'wander') { setConfig({ wander: !config.wander }); sayLine(config.wander ? 'Off I go, then.' : 'Staying put.'); }
@@ -471,7 +571,7 @@ async function start(): Promise<void> {
         if (answer !== 'Allow') return { ran: false, reason: 'declined' };
       }
     }
-    void act(r.action).catch((e) => petSay(String(e)));
+    void act(r.action, false).catch((e) => petSay(String(e)));
     bus.emit('launcher.ran', { id: r.id, title: r.title, by: from });
     return { ran: true };
   };
@@ -482,12 +582,12 @@ async function start(): Promise<void> {
     body.halt();
     wake();
     const a = body.area();
-    const giant = body.scale > 1.5;
+    const giant = body.scale > 1.5 || away !== 'no';
     const above = giant || body.y - PET.h - BAR.h >= a.y || body.y - PET.h - a.y > a.y + a.height - body.y;
     const y = giant ? a.y + Math.max(0, a.height - BAR.h) / 2 : above ? Math.max(a.y, body.y - PET.h - BAR.h + 20) : Math.min(a.y + a.height - BAR.h, body.y);
     const x = Math.max(a.x + 8, Math.min(a.x + a.width - BAR.w - 8, body.x - BAR.w / 2));
     barWin.setBounds({ x: Math.round(x), y: Math.round(y), width: BAR.w, height: BAR.h });
-    tellBar('open', { mode, prompt, name: characterOf(who).name, glyph: characterOf(who).glyph, above, tail: Math.round(body.x - x) });
+    tellBar('open', { mode, prompt, name: characterOf(who).name, glyph: characterOf(who).glyph, above, tail: away === 'no' ? Math.round(body.x - x) : null });
     if (!barOpen) bus.emit('bar.opened', { mode });
     barOpen = true;
     if (!HIDDEN) { barWin.show(); barWin.focus(); }
@@ -518,7 +618,7 @@ async function start(): Promise<void> {
     if (HIDDEN) return;
     globalShortcut.unregisterAll();
     const won = config.hotkeys.find((k) => { try { return globalShortcut.register(k, toggleBar); } catch { return false; } });
-    if (!won) sayLine('Every hotkey I know is taken. Pick one in settings, or click me twice.');
+    if (!won) petSay('Every hotkey I know is taken. Pick one in settings, or click me twice.');
     else if (won !== config.hotkeys[0]) sayLine(`${config.hotkeys[0]} is taken, so I'm on ${won}.`);
     if (config.listen) {
       let bound = false;
@@ -545,6 +645,7 @@ async function start(): Promise<void> {
 
   const api = new Api({
     bus, speech, commands: launcher.commands, toggleBar, toggleLog,
+    tuck: (to, o) => { if (to === 'no') comeOut(); else tuck(to, o); },
     log: (from, kind, text) => sessions.note(`agent:${from}`, from, kind as Kind, text),
     claude: (e) => { if (config.claude) void sessions.hook(e); },
     state: () => ({
@@ -552,7 +653,7 @@ async function start(): Promise<void> {
       needs: { water: Math.round(life.water), energy: Math.round(life.energy), joy: Math.round(life.joy) },
       feeling: feeling(), size: Number(body.scale.toFixed(2)), rampaging: raging, needNames: characterOf(who).needs,
       care: Object.entries(characterOf(who).care).map(([action, c]) => ({ action, verb: c.verb, about: c.title })),
-      position: where(), barOpen, saying: speech.showing?.text ?? null, cursor: bus.last,
+      position: where(), away, barOpen, saying: speech.showing?.text ?? null, cursor: bus.last,
     }),
     say: (o) => {
       wake();
@@ -594,8 +695,19 @@ async function start(): Promise<void> {
   const on = (channel: string, fn: (...a: any[]) => void) => ipcMain.on(`deskpet:${channel}`, (_e, ...a) => fn(...a));
   on('hit', (over: boolean) => { if (mac) petWin.setIgnoreMouseEvents(!over, { forward: true }); });
   on('bubble-rect', (r) => body.setBubble(r));
+  let dragFrom = { x: body.x, y: body.y };
   on('drag', (go: boolean) => {
-    if (go) { wake(); body.startDrag(); } else { body.endDrag(); bus.emit('user.dragged', where()); save(); }
+    if (go) { wake(); dragFrom = { x: body.x, y: body.y }; return body.startDrag(); }
+    const c = screen.getCursorScreenPoint(), d = screen.getDisplayNearestPoint(c);
+    body.endDrag();
+    bus.emit('user.dragged', where());
+    // Pushed against the side of the screen: off to bed.
+    if (atSide(c, d.bounds) && body.scale <= 1.5) {
+      tail.put(spotNear(c, d.workArea));
+      back = dragFrom;
+      tuck('tucked', {}, true);
+    }
+    save();
   });
   on('petted', () => { if (life.asleep) wake(); else doCare('pet'); bus.emit('user.petted'); });
   on('open', toggleBar);
@@ -607,6 +719,11 @@ async function start(): Promise<void> {
   on('dismiss', () => { speech.dismiss(); hush(); });
   on('reply', () => { const b = speech.showing; if (b?.kind === 'ask') { openBar('reply', b.text); replyTo = b.id; } });
   on('menu', () => Menu.buildFromTemplate(menu()).popup({ window: petWin }));
+  on('tail-hit', (over: boolean) => { if (mac) tailWin.setIgnoreMouseEvents(!over, { forward: true }); });
+  on('tail-drag', (go: boolean) => { if (go) tail.startDrag(); else { tail.endDrag(); save(); } });
+  on('tail-click', () => comeOut());
+  on('tail-menu', () => Menu.buildFromTemplate(menu()).popup({ window: tailWin }));
+  on('icon', (plain: string, dotted: string) => { icons = { plain, dotted }; noticed(); });
   on('close', closeBar);
   on('run', (id: string, alt: boolean) => { closeBar(); void runResult(id, alt).catch((e) => petSay(String(e))); });
   on('submit', (text: string) => {
@@ -630,11 +747,15 @@ async function start(): Promise<void> {
       ...(['water', 'sun', 'pet', 'play'] as const).map((c) => item(characterOf(who).care[c].title, { type: 'care', care: c })),
       { type: 'separator' }, { label: 'Search…', click: () => openBar('search') }, { label: 'Talk…', click: () => openBar('chat') }, item('Thought stream', { type: 'pet', name: 'log' }), item('Go home', { type: 'pet', name: 'home' }),
       { type: 'separator' },
+      ...(away === 'no' ? [item('Tuck away', { type: 'pet', name: 'tuck' })] : [item(`Bring ${characterOf(who).name} back`, { type: 'pet', name: 'untuck' })]),
+      ...(away === 'hidden' ? [item('Show just the tail', { type: 'pet', name: 'tuck' })] : [item('Hide completely', { type: 'pet', name: 'hide' })]),
+      { type: 'separator' },
       { label: 'Character', submenu: CHARACTER_IDS.map((id) => ({ label: `${characterOf(id).name} (${characterOf(id).species})`, type: 'radio', checked: id === who, click: () => void act({ type: 'become', character: id }) })) },
       ...(characterOf(who).temper ? [
         { label: 'Allow rampages', type: 'checkbox' as const, checked: config.rampage, click: () => { setConfig({ rampage: !config.rampage }); tick(); } },
         item(characterOf(who).temper!.taunt, { type: 'taunt' }),
       ] : []),
+      { label: 'Menu bar icon', type: 'checkbox', checked: config.menuBar, click: () => { setConfig({ menuBar: !config.menuBar }); noticed(); } },
       { label: 'Wander', type: 'checkbox', checked: config.wander, click: () => setConfig({ wander: !config.wander }) },
       { label: 'Speak aloud', type: 'checkbox', checked: config.voice, click: () => { setConfig({ voice: !config.voice }); if (config.voice) petSay('Hello! Can you hear me?'); else quiet(); } },
       { label: 'Listen to me (microphone)', type: 'checkbox', checked: config.listen, click: () => setListen(!config.listen) },
@@ -645,11 +766,11 @@ async function start(): Promise<void> {
   app.on('second-instance', toggleBar);
   app.on('will-quit', () => { globalShortcut.unregisterAll(); quiet(); save(); });
   for (const s of ['SIGINT', 'SIGTERM'] as const) process.on(s, () => app.quit());
-  screen.on('display-metrics-changed', () => body.settle());
-  screen.on('display-removed', () => body.settle());
+  for (const e of ['display-metrics-changed', 'display-removed'] as const) screen.on(e as 'display-removed', () => { body.settle(); tail.settle(); });
 
-  if (!HIDDEN) petWin.showInactive();
-  if (mac) petWin.setIgnoreMouseEvents(true, { forward: true });
+  if (away !== 'no') speech.pause(true);
+  present();
+  if (mac) for (const w of [petWin, tailWin]) w.setIgnoreMouseEvents(true, { forward: true });
   tell('character', who);
   tell('can-listen', config.listen);
   body.place();

@@ -22,7 +22,7 @@ export interface Art {
 /** The eyes everyone has. */
 const EYE = '<ellipse class="pupil" rx="5.4" ry="7.2" fill="var(--face)"/><circle class="pupil" cx="1.9" cy="-2.9" r="1.85" fill="#fff"/>';
 
-const blade = (x: number, y: number, turn: number, size = 1, fill = 'var(--leaf)') =>
+export const blade = (x: number, y: number, turn: number, size = 1, fill = 'var(--leaf)') =>
   `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${size})"><path class="line" fill="${fill}" d="M0 2C-8-8-7-25 1-42 7-25 8-8 0 2Z"/><path fill="none" stroke="var(--leaf-lit)" stroke-width="2" stroke-linecap="round" d="M0-6q1-12 1-22"/></g>`;
 /** A straight, jointed, flat-cut stalk standing in the dish. */
 const stalk = (x: number, top: number, w: number, joints: number[]) =>
@@ -222,8 +222,8 @@ const robot: Art = {
   mouth: 107,
 };
 
-const line = (fill: string, d: string) => `<path class="line" fill="${fill}" d="${d}"/>`;
-const tail = (color: string, d: string, w = 9) => `<path fill="none" stroke="var(--ink)" stroke-width="${w + 4.8}" stroke-linecap="round" d="${d}"/><path fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" d="${d}"/>`;
+export const line = (fill: string, d: string) => `<path class="line" fill="${fill}" d="${d}"/>`;
+export const tail = (color: string, d: string, w = 9) => `<path fill="none" stroke="var(--ink)" stroke-width="${w + 4.8}" stroke-linecap="round" d="${d}"/><path fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" d="${d}"/>`;
 
 interface Coat { fur: string; dark: string; belly: string; head: string; face: string; back?: string; earsInFront?: boolean; blush?: [number, number];
   /** Markings, cut to the shape they lie on. `paws` colours the feet and the ends of the arms. */
@@ -260,7 +260,7 @@ const PAWS = { legs: ['54 166', '96 166'] as [string, string], arms: ['45 146', 
 const ROUND_HEAD = 'M75 72c28 0 42 15 42 35s-16 30-42 30-42-10-42-30 14-35 42-35z';
 
 /** A dilute tortoiseshell: blue-grey, with cream brindled through it. */
-const CREAM = '#e9cba4', SMOKE = '#707d90';
+export const CREAM = '#e9cba4', SMOKE = '#707d90';
 const brindle = (d: string, c = CREAM) => `<path fill="${c}" d="${d}"/>`;
 
 const cat: Art = {
@@ -280,7 +280,7 @@ const cat: Art = {
 };
 
 // A red border collie: red-brown and white, with a blaze, a ruff, socks and a white-tipped plume.
-const RED = '#b05a2c', WHITE = '#fffaf0';
+export const RED = '#b05a2c', WHITE = '#fffaf0';
 
 const dog: Art = {
   svg: critter({

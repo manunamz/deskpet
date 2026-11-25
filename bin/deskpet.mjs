@@ -7,6 +7,12 @@ const show = (v) => console.log(JSON.stringify(v, null, 2));
 
 const COMMANDS = {
   toggle: () => call('POST', '/bar', {}),
+  tuck: () => {
+    const side = args.find((a) => a === 'left' || a === 'right'), y = args.find((a) => /^[\d.]+$/.test(a));
+    return call('POST', '/tuck', { to: 'tucked', ...(side ? { side } : {}), ...(y ? { y: Number(y) } : {}) });
+  },
+  untuck: () => call('POST', '/tuck', { to: 'no' }),
+  hide: () => call('POST', '/tuck', { to: 'hidden' }),
   stream: () => call('POST', '/stream', {}),
   log: () => call('POST', '/log', { text }),
   state: async () => show(await call('GET', '/state')),
@@ -44,6 +50,8 @@ const COMMANDS = {
 
 if (!Object.hasOwn(COMMANDS, cmd ?? '')) {
   console.log(`deskpet <command>\n\n  toggle                  open or close the launcher (bind this to a key on Wayland)
+  tuck [left|right] [y]   nap past the edge, tail showing; y is 0 (top) to 1
+  untuck | hide           come back, or vanish altogether
   stream                  unfurl or roll up the thought stream
   log <text>              add a thought to it
   say <text>              speak

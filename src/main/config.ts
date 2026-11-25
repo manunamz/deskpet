@@ -12,6 +12,8 @@ export interface Config {
   hotkeys: string[];
   port: number;
   wander: boolean;
+  /** Show an icon in the menu bar. */
+  menuBar: boolean;
   /** Read the pet's words aloud. */
   voice: boolean;
   /** Use the natural voices, if they are installed. */
@@ -42,6 +44,7 @@ export const DEFAULTS: Config = {
   hotkeys: ['Alt+Space', 'Control+Alt+Space'],
   port: 4747,
   wander: true,
+  menuBar: true,
   voice: false,
   naturalVoices: true,
   voices: {},

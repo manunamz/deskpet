@@ -101,12 +101,12 @@ document.addEventListener('keydown', (e) => {
 });
 document.addEventListener('mousedown', (e) => { if (!panel.contains(e.target as Node)) window.deskpet.send('close'); else if (e.target !== input) e.preventDefault(); });
 
-window.deskpet.on('open', (o: { mode: Mode; prompt: string; name: string; glyph: string; above: boolean; tail: number }) => {
+window.deskpet.on('open', (o: { mode: Mode; prompt: string; name: string; glyph: string; above: boolean; tail: number | null }) => {
   LOOK.search[0] = o.glyph;
   LOOK.chat[1] = `Say something to ${o.name}`;
   above = o.above;
   document.body.classList.toggle('above', above);
-  panel.style.setProperty('--tail', `${Math.max(30, Math.min(570, o.tail))}px`);
+  panel.style.setProperty('--tail', o.tail === null ? '-999px' : `${Math.max(30, Math.min(570, o.tail))}px`);
   promptEl.textContent = o.prompt;
   promptEl.hidden = !o.prompt;
   input.value = '';
