@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, nativeImage, screen, session, systemPreferences, shell, Tray, type MenuItemConstructorOptions } from 'electron';
+import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, nativeImage, screen, session, systemPreferences, shell, Tray, type MenuItemConstructorOptions, type Rectangle } from 'electron';
 import { spawn } from 'node:child_process';
 import { existsSync, realpathSync, watchFile } from 'node:fs';
 import { homedir } from 'node:os';
@@ -628,19 +628,28 @@ async function start(): Promise<void> {
     stay();
     body.halt();
     wake();
-    const a = body.area();
-    const giant = body.scale > 1.5 || away !== 'no';
-    const above = giant || body.y - PET.h - BAR.h >= a.y || body.y - PET.h - a.y > a.y + a.height - body.y;
-    const y = giant ? a.y + Math.max(0, a.height - BAR.h) / 2 : above ? Math.max(a.y, body.y - PET.h - BAR.h + 20) : Math.min(a.y + a.height - BAR.h, body.y);
-    const x = Math.max(a.x + 8, Math.min(a.x + a.width - BAR.w - 8, body.x - BAR.w / 2));
+    const { x: cx, top, bottom, a, overlap } = near();
+    const giant = away === 'no' && body.scale > 1.5;
+    const above = giant || top - BAR.h >= a.y || top - a.y > a.y + a.height - bottom;
+    const y = giant ? a.y + Math.max(0, a.height - BAR.h) / 2 : above ? Math.max(a.y, top - BAR.h + overlap) : Math.max(a.y, Math.min(a.y + a.height - BAR.h, bottom));
+    const x = Math.max(a.x + 8, Math.min(a.x + a.width - BAR.w - 8, cx - BAR.w / 2));
     barWin.setBounds({ x: Math.round(x), y: Math.round(y), width: BAR.w, height: BAR.h });
-    tellBar('open', { mode, prompt, name: characterOf(who).name, glyph: characterOf(who).glyph, above, tail: away === 'no' ? Math.round(body.x - x) : null });
+    tellBar('open', { mode, prompt, name: characterOf(who).name, glyph: characterOf(who).glyph, above, tail: giant ? null : Math.round(cx - x) });
     if (!barOpen) bus.emit('bar.opened', { mode });
     barOpen = true;
     if (!HIDDEN) { barWin.show(); barWin.focus(); }
     showStatus();
     play('hop');
     void launcher.refresh();
+  }
+  /** What the bar opens next to: the pet, its tail while it naps, or the menu bar icon while it's hidden. */
+  function near(): { x: number; top: number; bottom: number; a: Rectangle; overlap: number } {
+    if (away === 'tucked') return { x: tail.spot.x, top: tail.spot.y - TAIL.h / 2, bottom: tail.spot.y + TAIL.h / 2, a: tail.area(), overlap: 0 };
+    const icon = away === 'hidden' ? tray?.getBounds() : undefined;
+    if (icon?.width) return { x: icon.x + icon.width / 2, top: icon.y, bottom: icon.y + icon.height, a: screen.getDisplayMatching(icon).workArea, overlap: 0 };
+    // Hidden with no icon to point at: where it went to bed from.
+    const p = away === 'hidden' ? back : body;
+    return { x: p.x, top: p.y - PET.h, bottom: p.y, a: screen.getDisplayNearestPoint({ x: Math.round(p.x), y: Math.round(p.y) }).workArea, overlap: 20 };
   }
   function closeBar(): void {
     if (!barOpen) return;
