@@ -1,0 +1,37 @@
+:root { --ink: #22333b; --paper: #fffaf0; --soft: #efe8d8; --muted: #667680; --pick: #cfe8bd; --on: #4e8a5b; --warn: #b4542e; }
+@media (prefers-color-scheme: dark) { :root { --ink: #e9f0e6; --paper: #1d2a30; --soft: #2a3a41; --muted: #9db0b5; --pick: #3b5d45; --on: #6fb47f; --warn: #e48a62; } }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); color: var(--ink); font: 14px/1.35 ui-rounded, "SF Pro Rounded", Nunito, Quicksand, system-ui, sans-serif; }
+main { max-width: 620px; margin: 0 auto; padding: 18px 20px 24px; }
+h2 { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px 4px; }
+section { margin-bottom: 18px; }
+section > .row, section > label.row { background: var(--soft); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding: 8px 14px; border-bottom: 1px solid var(--paper); }
+section > .row:first-of-type { border-radius: 12px 12px 0 0; }
+section > .row:last-of-type { border-radius: 0 0 12px 12px; border-bottom: 0; }
+section > .row:only-of-type { border-radius: 12px; }
+.row > span { display: flex; flex-direction: column; gap: 2px; font-weight: 600; }
+small { font-weight: 400; font-size: 12px; color: var(--muted); }
+.row.off { opacity: .5; }
+select, input[type=text] { font: inherit; color: inherit; background: var(--paper); border: 1.5px solid var(--muted); border-radius: 8px; padding: 5px 8px; min-width: 180px; }
+input[type=text] { width: 220px; }
+
+/* A switch, from a checkbox. */
+input[type=checkbox] { appearance: none; flex: none; width: 42px; height: 24px; border-radius: 12px; background: var(--muted); position: relative; cursor: pointer; transition: background .15s; margin: 0; }
+input[type=checkbox]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; }
+input[type=checkbox]:checked { background: var(--on); }
+input[type=checkbox]:checked::after { transform: translateX(18px); }
+input:disabled { cursor: default; opacity: .5; }
+input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid var(--on); outline-offset: 2px; }
+.busy { opacity: .6; pointer-events: none; }
+
+.choice { display: flex; flex: none; border: 1.5px solid var(--muted); border-radius: 8px; overflow: hidden; }
+.choice button { font: inherit; color: inherit; background: var(--paper); border: 0; padding: 5px 10px; cursor: pointer; }
+.choice button + button { border-left: 1.5px solid var(--muted); }
+.choice button.on { background: var(--pick); font-weight: 600; }
+
+.where { margin: 0 4px 8px; color: var(--muted); font-size: 12px; }
+code { font: 12px ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
+#problem, #broken { margin: 8px 4px 0; color: var(--warn); font-size: 13px; }
+footer { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0 4px; }
+footer button { font: inherit; color: inherit; background: var(--soft); border: 1.5px solid var(--muted); border-radius: 8px; padding: 6px 12px; cursor: pointer; }

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'"><title>Deskpet Settings</title><link rel="stylesheet" href="settings.css"></head>
+<body>
+<main>
+  <p id="broken" hidden></p>
+  <section>
+    <h2>Claude Code</h2>
+    <p class="where">In <code id="folder"></code> only. Changes apply to Claude Code sessions started after.</p>
+    <label class="row"><span>MCP server<small>Claude can talk through the pet, ask you things and run launcher results</small></span><input type="checkbox" id="mcp"></label>
+    <label class="row"><span>Hooks<small>Claude's sessions show up in the thought stream, and the pet reacts to them</small></span><input type="checkbox" id="hooks"></label>
+    <label class="row"><span>React to sessions<small>Off keeps the hooks but ignores them</small></span><input type="checkbox" id="claude"></label>
+    <p id="problem" hidden></p>
+  </section>
+  <section>
+    <h2>Pet</h2>
+    <label class="row"><span>Character</span><select id="character"></select></label>
+    <label class="row"><span>Wander about<small>Walks around the desktop on its own</small></span><input type="checkbox" id="wander"></label>
+    <label class="row"><span>Menu bar icon<small>Stays there even when the pet is tucked away</small></span><input type="checkbox" id="menuBar"></label>
+    <label class="row" id="rampageRow"><span>Allow rampages<small id="rampageNote"></small></span><input type="checkbox" id="rampage"></label>
+  </section>
+  <section>
+    <h2>Sound</h2>
+    <label class="row"><span>Speak aloud</span><input type="checkbox" id="voice"></label>
+    <label class="row"><span>Natural voices<small id="naturalNote"></small></span><input type="checkbox" id="naturalVoices"></label>
+    <label class="row"><span>Listen through the microphone<small id="listenNote"></small></span><input type="checkbox" id="listen"></label>
+    <label class="row"><span>Listening hotkey</span><input type="text" id="listenHotkey" spellcheck="false"></label>
+  </section>
+  <section>
+    <h2>Launcher</h2>
+    <label class="row"><span>Hotkeys<small>Tried in order, separated by commas</small></span><input type="text" id="hotkeys" spellcheck="false"></label>
+    <label class="row"><span>Use Alfred<small id="alfredNote"></small></span><input type="checkbox" id="alfred"></label>
+    <label class="row"><span>Search the web with</span><select id="fallbackSearch"></select></label>
+  </section>
+  <section>
+    <h2>Agents</h2>
+    <div class="row"><span>When an agent asks to open or run something</span>
+      <div class="choice" id="agentRun"><button value="ask">Ask me</button><button value="allow">Allow</button><button value="deny">Refuse</button></div>
+    </div>
+  </section>
+  <footer><button id="file">Open the settings file…</button><small>Web searches, script filters, voices and the chat brain are set there.</small></footer>
+</main>
+<script src="settings.js"></script>
+</body>
+</html>

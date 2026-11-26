@@ -85,7 +85,7 @@ It uses about 800 MB of memory while in use and is let go after ten idle minutes
 
 ## Agents
 
-Deskpet serves a local HTTP API (`127.0.0.1:4747`, bearer token) and an MCP server. See [docs/api.md](docs/api.md).
+Deskpet serves a local HTTP API (`127.0.0.1:4747`, bearer token) and an MCP server. See [docs/api.md](docs/api.md). Settings → Claude Code plugs the MCP server and hooks into Claude Code for this folder, or unplugs them; by hand it is:
 
     claude mcp add deskpet -- node /path/to/deskpet/bin/deskpet.mjs mcp
     node bin/deskpet.mjs say "hello"
@@ -105,7 +105,7 @@ When no agent is listening, chat goes to the `brain` in settings: any program th
 
 ## Settings
 
-`config.json` (right-click → Settings…) reloads when saved. It sits with the token and the pet's save in `~/Library/Application Support/deskpet` or `~/.config/deskpet`.
+Right-click → Settings…, or type `settings`, opens the settings window. It writes `config.json`, which also reloads when saved by hand; the window's last button opens it, for what the window doesn't cover (web searches, script filters, voices, the chat brain). It sits with the token and the pet's save in `~/Library/Application Support/deskpet` or `~/.config/deskpet`.
 
 | Key | Default | |
 |---|---|---|

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, nativeImage, screen, session, systemPreferences, shell, Tray, type MenuItemConstructorOptions, type Rectangle } from 'electron';
+import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, nativeImage, nativeTheme, screen, session, systemPreferences, shell, Tray, type MenuItemConstructorOptions, type Rectangle } from 'electron';
 import { spawn } from 'node:child_process';
 import { existsSync, realpathSync, watchFile } from 'node:fs';
 import { homedir } from 'node:os';
@@ -7,13 +7,14 @@ import { Alfred } from './alfred/alfred.ts';
 import { Body, PET, WIN } from './body.ts';
 import { buildPrompt, runBrain, type Turn } from './brain.ts';
 import { Bus } from './bus.ts';
-import { adopt, homeDir, oldHomeDir, Store, type Config } from './config.ts';
+import { adopt, DEFAULTS, homeDir, oldHomeDir, Store, type Config } from './config.ts';
 import { advance, bulk, care, mood, newLife, RAMPAGE, stage, type CareAction, type Life, type Mood } from './life.ts';
-import { Launcher, SYSTEM, type Action, type Result } from './launcher/launcher.ts';
+import { hasAlfred, Launcher, SYSTEM, type Action, type Result } from './launcher/launcher.ts';
 import { run } from './launcher/sources.ts';
 import { Api, type Host, type Status } from './server.ts';
 import { Sessions, type Kind } from './sessions.ts';
 import { Speech } from './speech.ts';
+import { hooksOn, mcpOn, switchHooks, switchMcp } from './claude.ts';
 import { atSide, spotNear, TAIL, type Away, type Side, type Spot } from './edge.ts';
 import { Tail } from './tuck.ts';
 import { findWhisper, RATE, transcribe } from './ears.ts';
@@ -21,6 +22,7 @@ import { NaturalVoice, blendOf } from './natural.ts';
 import { hush, speak, talking, whenTalking, type Voice } from './voice.ts';
 import { careAction, CHARACTER_IDS, characterOf, moodWord, type CharacterId } from '../shared/characters.ts';
 import { ANIMATIONS, parseDirections } from '../shared/rig.ts';
+import type { Snapshot } from '../renderer/settings.ts';
 
 const HIDDEN = process.env.DESKPET_HIDDEN === '1'; // tests run without showing windows or taking the hotkey
 const BAR = { w: 620, h: 500 };
@@ -35,7 +37,7 @@ else void app.whenReady().then(start);
 
 async function start(): Promise<void> {
   if (mac) app.dock?.hide();
-  Menu.setApplicationMenu(mac ? Menu.buildFromTemplate([{ role: 'editMenu' }]) : null);
+  Menu.setApplicationMenu(mac ? Menu.buildFromTemplate([{ role: 'editMenu' }, { role: 'windowMenu' }]) : null);
 
   if (!process.env.DESKPET_HOME) adopt(oldHomeDir(), homeDir());
   const store = new Store(homeDir());
@@ -56,6 +58,7 @@ async function start(): Promise<void> {
   const petWin = overlay(WIN.w, WIN.h, { focusable: false });
   const barWin = overlay(BAR.w, BAR.h, mac ? { type: 'panel' } : {});
   const tailWin = overlay(TAIL.w, TAIL.h, { focusable: false });
+  let settingsWin: BrowserWindow | null = null; // made when first opened
   const logWin = overlay(LOG.w, LOG.h, { ...(mac ? { type: 'panel' } : {}), resizable: true, minWidth: 260, minHeight: 180 });
   await Promise.all([tailWin.loadFile(join(__dirname, 'tail.html')), logWin.loadFile(join(__dirname, 'log.html')), petWin.loadFile(join(__dirname, 'pet.html')), barWin.loadFile(join(__dirname, 'bar.html'))]);
   const tellTail = (channel: string, ...a: unknown[]) => { if (!tailWin.isDestroyed()) tailWin.webContents.send(`deskpet:${channel}`, ...a); };
@@ -590,7 +593,7 @@ async function start(): Promise<void> {
         else if (a.name === 'log') toggleLog();
         else if (a.name === 'home') { wake(); body.home(); }
         else if (a.name === 'wander') { setConfig({ wander: !config.wander }); sayLine(config.wander ? 'Off I go, then.' : 'Staying put.'); }
-        else if (a.name === 'settings') await shell.openPath(store.path('config.json'));
+        else if (a.name === 'settings') openSettings();
         else if (a.name === 'quit') app.quit();
       }
     }
@@ -670,6 +673,7 @@ async function start(): Promise<void> {
     // A file that failed to parse is the user's to fix; do not overwrite it.
     config = { ...config, ...patch };
     if (!configError) store.write('config.json', config);
+    tellSettings();
   }
   const bindHotkey = () => {
     if (HIDDEN) return;
@@ -683,20 +687,70 @@ async function start(): Promise<void> {
       if (!bound) sayLine(`${config.listenHotkey} is taken, so press my microphone button to talk.`);
     }
   };
-  watchFile(store.path('config.json'), { interval: 2000 }, () => {
-    const keyed = () => [...config.hotkeys, config.listen, config.listenHotkey].join();
-    const keys = keyed();
-    const next = store.loadConfig();
-    configError = next.error;
-    if (next.error) return void petSay(`I can't read my settings: ${next.error}`, { emotion: 'worried' });
-    config = next.config;
+  const keyed = (c: Config) => [...c.hotkeys, c.listen, c.listenHotkey].join();
+  /** Catches up with settings changed from anywhere. */
+  function settle(was: Config): void {
     become();
     tick();
-    if (keyed() !== keys) bindHotkey();
+    if (keyed(config) !== keyed(was)) bindHotkey();
     tell('can-listen', config.listen);
     if (!config.listen && listening) tell('mic', 'cancel');
     if (!config.voice) quiet();
+    if (config.menuBar !== was.menuBar) noticed();
+    tellSettings();
+  }
+  watchFile(store.path('config.json'), { interval: 2000 }, () => {
+    const was = config;
+    const next = store.loadConfig();
+    configError = next.error;
+    tellSettings();
+    if (next.error) return void petSay(`I can't read my settings: ${next.error}`, { emotion: 'worried' });
+    config = next.config;
+    settle(was);
   });
+
+  // --- Settings window ---
+
+  // The MCP server and hooks are this checkout's scripts, plugged into Claude Code here and nowhere else.
+  const cli = join(app.getAppPath(), 'bin/deskpet.mjs');
+  const folder = !app.isPackaged && existsSync(cli) ? app.getAppPath() : null;
+  const snapshot = (): Snapshot => ({
+    config, error: configError ?? null, alfred: hasAlfred(), natural: natural.installed, whisper: !!ears(),
+    characters: CHARACTER_IDS.map((id) => ({ id, name: characterOf(id).name, species: characterOf(id).species, temper: !!characterOf(id).temper })),
+    claude: { folder, mcp: !!folder && mcpOn(folder), hooks: !!folder && hooksOn(folder) },
+  });
+  function tellSettings(): void { if (settingsWin && !settingsWin.isDestroyed()) settingsWin.webContents.send('deskpet:settings', snapshot()); }
+  function openSettings(): void {
+    if (!settingsWin || settingsWin.isDestroyed()) {
+      settingsWin = new BrowserWindow({
+        width: 600, height: 760, minWidth: 460, minHeight: 360, show: false, title: 'Deskpet Settings', fullscreenable: false,
+        backgroundColor: nativeTheme.shouldUseDarkColors ? '#1d2a30' : '#fffaf0',
+        webPreferences: { preload: join(__dirname, 'preload.cjs') },
+      });
+      settingsWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+      settingsWin.webContents.on('will-navigate', (e) => e.preventDefault());
+      settingsWin.once('ready-to-show', () => { if (!HIDDEN) settingsWin?.show(); });
+      void settingsWin.loadFile(join(__dirname, 'settings.html'));
+    } else if (!HIDDEN) settingsWin.show();
+    if (HIDDEN) return;
+    app.focus({ steal: true });
+    settingsWin.focus();
+  }
+  ipcMain.handle('deskpet:settings', snapshot);
+  ipcMain.handle('deskpet:settings-set', (_e, patch: Partial<Config>) => {
+    const was = config;
+    const allowed = Object.fromEntries(Object.entries(patch ?? {}).filter(([k]) => Object.hasOwn(DEFAULTS, k)));
+    setConfig(allowed);
+    if (config.voice && !was.voice) petSay('Hello! Can you hear me?');
+    if (config.listen && !was.listen && !ears()) petSay('Happy to listen, but I need Whisper first. The README says how.', { emotion: 'worried' });
+    settle(was);
+    return snapshot();
+  });
+  ipcMain.handle('deskpet:connect', async (_e, what: 'mcp' | 'hooks', on: boolean) => {
+    const problem = !folder ? 'Only a checkout of Deskpet can do this.' : await (what === 'mcp' ? switchMcp : switchHooks)(!!on, folder, cli);
+    return { snapshot: snapshot(), problem };
+  });
+  ipcMain.on('deskpet:settings-file', () => void shell.openPath(store.path('config.json')));
 
   // --- Agents ---
 
