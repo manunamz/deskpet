@@ -522,7 +522,7 @@ async function start(): Promise<void> {
 
   const act = async (a: Action, byUser = true): Promise<void> => {
     // Asking something of the pet itself fetches it.
-    if (byUser && (a.type === 'care' || a.type === 'taunt' || a.type === 'system' && SYSTEM[a.name].confirm || a.type === 'pet' && (a.name === 'status' || a.name === 'home'))) comeOut();
+    if (byUser && (a.type === 'care' || a.type === 'taunt' || a.type === 'say' || a.type === 'system' && SYSTEM[a.name].confirm || a.type === 'pet' && (a.name === 'status' || a.name === 'home'))) comeOut();
     switch (a.type) {
       case 'open': {
         const problem = process.platform === 'linux' && a.path.endsWith('.desktop') ? await launchDesktop(a.path) : await shell.openPath(a.path);
@@ -530,8 +530,9 @@ async function start(): Promise<void> {
         return;
       }
       case 'reveal': return shell.showItemInFolder(a.path);
-      case 'url': if (/^https?:/i.test(a.url)) await shell.openExternal(a.url); return;
+      case 'url': if (/^(https?|dict):/i.test(a.url)) await shell.openExternal(a.url); return;
       case 'copy': clipboard.writeText(a.text); sayLine('Copied.'); return;
+      case 'say': petSay(a.text.slice(0, 1200), { voice: false }); return;
       case 'care': return doCare(a.care);
       case 'taunt':
         if (!characterOf(who).temper) return;
@@ -882,6 +883,7 @@ function describe(r: Result): string {
     case 'reveal': return `show ${a.path}`;
     case 'url': return `open ${a.url}`;
     case 'copy': return `copy: ${a.text}`;
+    case 'say': return `${r.title}: ${a.text}`;
     case 'alfred': return `ask Alfred for: ${a.query}`;
     case 'workflow': return `run the Alfred workflow ${a.name}: ${r.title}${a.job.arg ? ` (${a.job.arg})` : ''}`;
     default: return r.title;

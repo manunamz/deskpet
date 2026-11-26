@@ -7,6 +7,7 @@ import { careAction, CHARACTER_IDS, characterOf, type Character, type CharacterI
 import { CARE_ACTIONS, type CareAction } from '../life.ts';
 import { type Alfred, CMD, expand, type Input, type Job, type Row } from '../alfred/alfred.ts';
 import { calculate } from './calc.ts';
+import { lookUp } from './dictionary.ts';
 import { score } from './fuzzy.ts';
 import { findApps, findFiles, listPath, type App } from './sources.ts';
 
@@ -19,6 +20,7 @@ export type Action =
   | { type: 'care'; care: CareAction }
   | { type: 'chat'; text: string }
   | { type: 'copy'; text: string }
+  | { type: 'say'; text: string }
   | { type: 'fill'; query: string }
   | { type: 'command'; id: string; arg: string }
   | { type: 'alfred'; query: string }
@@ -54,6 +56,8 @@ const petItems = (c: Character): [string, string, string][] => [
   ['wander', 'Toggle wandering', '👣'], ['settings', 'Edit Deskpet settings', '⚙️'], ['quit', 'Quit Deskpet', '👋'],
 ];
 const ALFRED_APPS = ['/Applications/Alfred 5.app', '/Applications/Alfred 4.app', '/Applications/Alfred.app'];
+
+const DICTIONARY = process.platform === 'darwin';
 
 export const hasAlfred = () => process.platform === 'darwin' && ALFRED_APPS.some((p) => existsSync(p));
 
@@ -111,6 +115,7 @@ export class Launcher {
     if (verb) return this.files(verb[2], verb[1].toLowerCase() === 'find');
 
     const word = q.split(/\s+/)[0], rest = q.slice(word.length).trim();
+    if (DICTIONARY && (word === 'define' || word === 'spell')) return this.dictionary(word, rest);
     const filterAt = this.config().scriptFilters.findIndex((f) => f.keyword === word);
     if (scripts && filterAt >= 0) return this.script(this.config().scriptFilters[filterAt], filterAt, rest);
 
@@ -129,6 +134,10 @@ export class Launcher {
       // Not addressed yet: offer to complete the keyword.
       const s = addressed.some((m) => m.input === i) ? 0 : Math.max(score(q, i.keyword), score(q, i.title) * 0.8);
       if (s) found.push({ id: `keyword:${i.workflow.id}:${i.keyword}`, title: i.title.replace('{query}', '…'), subtitle: `${i.workflow.name}: type ${i.keyword}`, glyph: '🎩', iconOf: `${i.workflow.dir}/icon.png`, action: { type: 'fill', query: i.argument === 'none' ? i.keyword : `${i.keyword} ` }, score: s });
+    }
+    for (const [k, title] of DICTIONARY ? [['define', 'Define a word…'], ['spell', 'Spell a word…']] : []) {
+      const s = score(q, k);
+      if (s) found.push({ id: `keyword:${k}`, title, subtitle: `Dictionary: type ${k}`, glyph: '📖', action: { type: 'fill', query: `${k} ` }, score: s });
     }
     for (const n of alfred?.snippets ?? []) {
       const s = n.keyword && n.keyword === q ? 130 : word === 'snip' && rest ? score(rest, n.name) : 0;
@@ -194,6 +203,31 @@ export class Launcher {
     if (engine) out.push({ id: `search:${key}:${q}`, title: `${engine.name}: ${q}`, subtitle: 'Search the web', glyph: '🔎', action: { type: 'url', url: fillUrl(engine.url, q) } });
     if (hasAlfred()) out.push({ id: `alfred:${q}`, title: `Alfred: ${q}`, subtitle: 'Hand this query to Alfred', glyph: '🎩', action: { type: 'alfred', query: q } });
     return out;
+  }
+
+  /** Like Alfred's: definitions open in Dictionary, spellings are copied. */
+  private async dictionary(how: 'define' | 'spell', w: string): Promise<Result[]> {
+    const ask = (word: string, subtitle: string): Result => ({ id: `${how}:${word}`, title: word, subtitle, glyph: '📖', action: { type: 'fill', query: `${how} ${word}` } });
+    if (!w) return [{ ...ask('…', `Type the word to ${how}`), action: { type: 'fill', query: `${how} ` } }];
+    const found = await lookUp(w);
+    if (!found) return [];
+    const { entry: e, guesses, completions } = found;
+    if (how === 'define') {
+      if (!e) {
+        const near = [...new Set([...guesses, ...completions])].slice(0, 8).map((g) => ask(g, `Not ${w}? Define ${g}`));
+        return near.length ? near : [{ ...ask(w, 'Not in the dictionary'), action: { type: 'fill', query: `define ${w}` } }];
+      }
+      return e.senses.slice(0, 8).map((s, i) => ({
+        id: `define:${e.word}:${i}`, title: i ? `${e.word}${s.pos ? `, ${s.pos}` : ''}` : `${e.word}  ${e.sound}${s.pos ? `  ${s.pos}` : ''}`, subtitle: s.text,
+        glyph: '📖', action: { type: 'url', url: `dict://${encodeURIComponent(e.word)}` }, alt: { type: 'say', text: e.full },
+      }));
+    }
+    // Half a word is likelier to be on its way to a completion than misspelled.
+    const words = [...new Set([...(e || !guesses.length ? [w] : []), ...guesses.slice(0, 4), ...completions.slice(0, 4), ...guesses, ...completions])].slice(0, 9);
+    return words.map((word) => ({
+      id: `spell:${word}`, title: word, subtitle: word === w ? 'Spelled right. Copy it' : 'Copy it', glyph: '📖',
+      action: { type: 'copy', text: word }, alt: { type: 'fill', query: `define ${word}` },
+    }));
   }
 
   private async files(q: string, reveal: boolean): Promise<Result[]> {

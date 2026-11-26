@@ -45,6 +45,7 @@ The menu bar icon has the same menu as right-clicking (`"menuBar": false` remove
 | `~/` or `/` | walk the disk |
 | `12*(3+4)` | a sum; Enter copies it |
 | `wiki moss` | web searches (`g` `ddg` `wiki` `gh` `yt` `maps`) |
+| `define moss`, `spell mosss` | the macOS dictionary, as in Alfred: Enter opens Dictionary, cmd+Enter has the pet read it out. Spellings copy; cmd+Enter defines them (macOS only) |
 | `> git status` | shell; output lands in the bubble |
 | `? how are you`, or Tab | talk |
 
