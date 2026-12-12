@@ -2,6 +2,8 @@
 
 [![underhood: model optional](https://underhood-badge.netlify.app/badges/model-optional.svg)](https://underhood-badge.netlify.app)
 
+[![Demo: an intro card, then a ghost-flame character sits beside a notes editor and talks while text is typed; it is petted, then opens a launcher that does sums, definitions, spelling and Wikipedia; with no model it says none is connected, then Claude Code is picked in settings and it answers; it walks off the screen edge to nap, leaving a way to call it back, comes back, turns into a cat, then into a bamboo, capybara, dragon, robot and more. The desktop and editor are a staged page; the character and its windows are the real app.](media/demo.webp)](media/demo.mp4)
+
 A small pet that lives on your desktop: one of eleven, from a lucky bamboo to a dragon. It wanders, droops, sleeps and grows; it opens things for you; and any agent can take the controls and be it. macOS and Linux.
 
 Everything works without a model. Models add extras: the pet chatting back when no agent is connected (through your Claude Code login by default, or switched off in Settings), and natural voices and listening, which stay off until you turn them on.
