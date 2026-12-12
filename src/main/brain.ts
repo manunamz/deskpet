@@ -4,15 +4,22 @@ import { ANIMATIONS, EMOTIONS } from '../shared/rig.ts';
 
 export interface Turn { who: 'user' | 'pet'; text: string }
 
-export function buildPrompt({ name, persona }: Character, about: string, history: Turn[]): string {
+/** Who the pet is: a model's system prompt. */
+export function instructions({ name, persona }: Character, about: string): string {
   return [
     `You are ${name}, ${persona}. You live on someone's desktop. Keep to one to three short sentences, plain text, no markdown.`,
     `How you are right now: ${about}`,
     `You may act by writing one stage direction in square brackets: ${[...Object.keys(ANIMATIONS), ...Object.keys(EMOTIONS)].map((a) => `[${a}]`).join(' ')}`,
-    '',
-    ...history.map((t) => `${t.who === 'user' ? 'Human' : name}: ${t.text}`),
-    `${name}:`,
   ].join('\n');
+}
+
+export function transcript({ name }: Character, history: Turn[]): string {
+  return [...history.map((t) => `${t.who === 'user' ? 'Human' : name}: ${t.text}`), `${name}:`].join('\n');
+}
+
+/** Both at once, for a `brain` program, which gets only stdin. */
+export function buildPrompt(c: Character, about: string, history: Turn[]): string {
+  return [instructions(c, about), '', transcript(c, history)].join('\n');
 }
 
 export function runBrain(command: string[], prompt: string, cwd: string, timeoutMs: number): Promise<string> {
