@@ -1,6 +1,7 @@
 // Who the pet is: words and names. How each one looks is in renderer/art.ts.
 import type { CareAction, Mood } from '../main/life.ts';
 import type { Voice } from '../main/voice.ts';
+import { wisp } from './wisp.ts';
 
 export interface Character {
   name: string;
@@ -26,7 +27,7 @@ export interface Character {
   disconnected: string;
 }
 
-export const CHARACTERS = {
+const OURS = {
   sprig: {
     name: 'Sprig', species: 'lucky bamboo', glyph: '🎋',
     stages: ['shoot', 'young bamboo', 'lucky bamboo', 'bamboo grove'],
@@ -250,7 +251,9 @@ export const CHARACTERS = {
   },
 } satisfies Record<string, Character>;
 
-export type CharacterId = keyof typeof CHARACTERS;
+/** The ghost is the wisp, which only the author's machine has (see wisp.ts). */
+export type CharacterId = keyof typeof OURS | 'ghost';
+export const CHARACTERS: Record<keyof typeof OURS, Character> & { ghost?: Character } = { ...OURS, ...(wisp && { ghost: wisp.character }) };
 export const CHARACTER_IDS = Object.keys(CHARACTERS) as CharacterId[];
 
 export const isCharacter = (id: unknown): id is CharacterId => typeof id === 'string' && Object.hasOwn(CHARACTERS, id);
@@ -261,4 +264,4 @@ export function careAction(c: Character, word: unknown): CareAction | undefined 
 
 export const moodWord = (c: Character, m: Mood): string => c.moods[m] ?? m;
 
-export const characterOf = (id: CharacterId): Character => CHARACTERS[id];
+export const characterOf = (id: CharacterId): Character => CHARACTERS[id] ?? OURS.robot;

@@ -1,5 +1,6 @@
 // How each character is drawn. Every one answers to the same joints; the anchors say where they turn.
 import type { CharacterId } from '../shared/characters.ts';
+import { wisp } from '../shared/wisp.ts';
 
 export interface Art {
   /** Needs groups legL, legR, plant, armL, armR. Grabbable parts carry class "grab". */
@@ -360,4 +361,4 @@ const turtle: Art = {
   eyes: [[62, 108], [88, 108]], eye: EYE, mouth: 127,
 };
 
-export const ART: Record<CharacterId, Art> = { sprig, capybara, dragon, axolotl, robot, cat, dog, bird, hamster, rabbit, turtle };
+export const ART = { sprig, capybara, dragon, axolotl, robot, cat, dog, bird, hamster, rabbit, turtle, ...(wisp && { ghost: { ...wisp.art, eye: EYE } }) } as Record<CharacterId, Art>;

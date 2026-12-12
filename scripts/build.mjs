@@ -1,8 +1,15 @@
 import { build } from 'esbuild';
-import { cpSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, rmSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 rmSync('dist', { recursive: true, force: true });
-const shared = { bundle: true, sourcemap: true, logLevel: 'warning' };
+// The wisp is the author's, all rights reserved, and never committed: when vendor/wisp/ is here (and DESKPET_WISP isn't 0),
+// it stands in for src/shared/wisp.ts, and the ghost is in. A release leaves it out.
+const WISP = resolve('vendor/wisp/deskpet.ts');
+const wisp = { name: 'wisp', setup(b) {
+  if (existsSync(WISP) && process.env.DESKPET_WISP !== '0') b.onResolve({ filter: /(^|\/)wisp\.ts$/ }, (a) => (a.importer === WISP ? undefined : { path: WISP }));
+} };
+const shared = { bundle: true, sourcemap: true, logLevel: 'warning', plugins: [wisp] };
 await build({
   ...shared, platform: 'node', format: 'cjs', external: ['electron'],
   entryPoints: { main: 'src/main/main.ts', preload: 'src/main/preload.ts' },

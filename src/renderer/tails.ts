@@ -1,13 +1,14 @@
 // What is left showing of each character when it naps past the edge of the screen.
 // Drawn for the right edge, which is at x = 96; the tail leaves it around y = 48.
 import type { CharacterId } from '../shared/characters.ts';
+import { wisp } from '../shared/wisp.ts';
 import { blade, CREAM, line, RED, tail, WHITE } from './art.ts';
 
 const FUR = '#a9754a';
 const rump = (fill: string) => line(fill, 'M102 14c-26 0-38 14-38 34s12 34 38 34z');
 const CAT = 'M100 50q-30 4-44-8t-34-2q-10 8-6 22';
 
-export const TAILS: Record<CharacterId, string> = {
+export const TAILS = {
   sprig: tail('var(--cane)', 'M100 50q-30 2-54-6', 7) + blade(58, 46, -38, 0.75) + blade(60, 48, -142, 0.7) + blade(44, 43, -82, 0.9),
   capybara: rump(FUR) + line('#85583a', 'M66 42q-8 0-9 6 1 6 9 6z') + '<path fill="none" stroke="#c79468" stroke-width="3" stroke-linecap="round" d="M74 30q4-6 10-8"/>',
   dragon: line('var(--scale)', 'M100 36Q70 32 54 48 42 60 28 56L27 47 8 62 27 76 28 67Q48 70 62 58 78 46 100 62Z') + '<path fill="none" stroke="var(--scale-dark)" stroke-width="2.4" stroke-linecap="round" d="M88 42l-2 8M74 44l2 8M62 51l5 6"/>',
@@ -19,4 +20,5 @@ export const TAILS: Record<CharacterId, string> = {
   hamster: rump('#efb56c') + line('#f5b9ae', 'M66 44q-12-2-15 4 4 5 15 5z'),
   rabbit: line('#e9e2dd', 'M102 20c-22 0-32 12-32 28s10 28 32 28z') + line('#fffdfa', 'M66 30q8-4 13 3 8 3 6 11 4 7-3 12 0 8-9 9-6 6-13 1-8 2-11-6-8-3-5-11-4-8 4-12 1-8 9-7 4-3 9 0z'),
   turtle: line('#978645', 'M102 12c-24 2-38 16-38 38 0 14 12 22 38 24z') + '<path fill="none" stroke="#5f5429" stroke-width="3" stroke-linejoin="round" d="M100 34l-18 8v18M82 42l-14-4M82 60l-10 8"/>' + line('#79ab59', 'M68 62Q54 60 40 72q18 6 32-2z'),
-};
+  ...(wisp && { ghost: wisp.tail }),
+} as Record<CharacterId, string>;
