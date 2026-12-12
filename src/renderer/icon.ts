@@ -6,7 +6,7 @@ const SIZE = 44;
 export async function icon(root: SVGGElement, art: Art, silhouette: boolean, dot: boolean): Promise<string> {
   const copy = root.cloneNode(true) as SVGGElement;
   copy.removeAttribute('transform');
-  for (const el of copy.querySelectorAll('[opacity=".075"], .ember, [id^=brow], [id^=lid], [id^=blush], #mouth')) el.remove();
+  for (const el of copy.querySelectorAll('[opacity=".075"], .ember, [id^=brow], [id^=lid], #mouth')) el.remove();
   if (silhouette) for (const el of copy.querySelectorAll('#eyeL, #eyeR')) el.remove();
   const css = getComputedStyle(document.body);
   let body = new XMLSerializer().serializeToString(copy);

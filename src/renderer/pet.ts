@@ -53,7 +53,7 @@ function dress(id: CharacterId): void {
     const side = 'LR'[i];
     return `<g id="eye${side}">${art.eye}</g><path id="lid${side}" class="lid" d="M${x - 7} ${y + 1}q7 5 14 0"/><path id="brow${side}" class="brow" d="M-6 0H6"/>`;
   }).join('') + '<path id="mouth" class="brow"/>';
-  part = Object.fromEntries(['root', 'legL', 'legR', 'plant', 'armL', 'armR', 'eyeL', 'eyeR', 'lidL', 'lidR', 'browL', 'browR', 'mouth', 'blushL', 'blushR', 'prop'].map((n) => [n, $<SVGElement>('#' + n)]));
+  part = Object.fromEntries(['root', 'legL', 'legR', 'plant', 'armL', 'armR', 'eyeL', 'eyeR', 'lidL', 'lidR', 'browL', 'browR', 'mouth', 'prop'].map((n) => [n, $<SVGElement>('#' + n)]));
   grow();
 }
 
@@ -173,9 +173,6 @@ function draw(p: Record<Joint, number>): void {
     set('mouth', 'style', 'stroke-width:2.4');
   } else set('mouth', 'd', gap > 0.6 ? `M68 ${m}Q75 ${m + bend * 0.3} 82 ${m}Q75 ${m + bend + gap * 1.4} 68 ${m}Z` : `M68 ${m}Q75 ${m + bend} 82 ${m}`);
   set('mouth', 'fill', gap > 0.6 && !art.beak ? '#7b2d35' : 'none');
-  const blush = String(0.4 + p.blush * 0.5);
-  set('blushL', 'opacity', blush);
-  set('blushR', 'opacity', blush);
 }
 
 // An always-on pet has to be cheap: smooth while it moves, slow while it only breathes.
