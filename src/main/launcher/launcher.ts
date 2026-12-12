@@ -201,7 +201,7 @@ export class Launcher {
     const out = [this.chat(q)];
     const key = this.config().fallbackSearch, engine = this.config().searches[key];
     if (engine) out.push({ id: `search:${key}:${q}`, title: `${engine.name}: ${q}`, subtitle: 'Search the web', glyph: '🔎', action: { type: 'url', url: fillUrl(engine.url, q) } });
-    if (hasAlfred()) out.push({ id: `alfred:${q}`, title: `Alfred: ${q}`, subtitle: 'Hand this query to Alfred', glyph: '🎩', action: { type: 'alfred', query: q } });
+    if (this.config().alfred && hasAlfred()) out.push({ id: `alfred:${q}`, title: `Alfred: ${q}`, subtitle: 'Hand this query to Alfred', glyph: '🎩', action: { type: 'alfred', query: q } });
     return out;
   }
 

@@ -1,11 +1,32 @@
-# Deskpet
+# <img src="logo/logo.svg" width="32" height="32" alt="" align="top"> Deskpet
 
-A small pet that lives on your desktop: one of twelve, from a lucky bamboo to a dragon. It wanders, droops, sleeps and grows; it opens things for you; and any agent can take the controls and be it. macOS and Linux.
+[![underhood: model optional](https://underhood-badge.netlify.app/badges/model-optional.svg)](https://underhood-badge.netlify.app)
 
-    npm install
-    npm start
+A small pet that lives on your desktop: one of eleven, from a lucky bamboo to a dragon. It wanders, droops, sleeps and grows; it opens things for you; and any agent can take the controls and be it. macOS and Linux.
 
-Press **option+space** and your pet opens the launcher over its head. Click to pet, drag to move, double-click to search, right-click for the rest.
+Everything works without a model. Models add extras: the pet chatting back when no agent is connected (through your Claude Code login by default, or switched off in Settings), and natural voices and listening, which stay off until you turn them on.
+
+    yarn install
+    yarn dev     # everything on
+    yarn demo    # no models: no chat brain, no voices, no listening
+
+Press **option+space** and your pet opens the launcher over its head.
+
+## Controls
+
+Deskpet is a desktop app, so there are no touch controls.
+
+| action | desktop |
+|---|---|
+| open the launcher | option+space (`hotkeys` in settings), or double-click the pet |
+| pet it | click |
+| move it | drag |
+| everything else | right-click the pet, or the menu bar icon |
+| run a result | Enter; cmd/ctrl+Enter does the other thing |
+| talk | `?` then your words, or Tab, in the launcher |
+| listen (once turned on) | option+shift+space, or 🎤 |
+| tuck away / bring back | `tuck` / click the tail |
+| settings | right-click → Settings…, or `settings` |
 
 ## Characters
 
@@ -101,11 +122,21 @@ The pet thinks while Claude thinks, works while it works, speaks up when a sessi
 
 **Thought stream.** Hover over the pet and press 📜, or right-click, or type `stream`. It unfurls a live log of each session (prompts, thinking, replies, which tools ran, errors), plus chats and anything agents send to `/v1/log`. Deskpet reads transcripts from this computer and neither keeps nor sends them; agents cannot read the stream back. Thinking appears as far as Claude Code writes it to the transcript, which is often partly or not at all. `"claude": false` in settings ignores the hooks.
 
-When no agent is listening, chat goes to the `brain` in settings: any program that reads a prompt on stdin and prints a reply. [examples/brain-claude.json](examples/brain-claude.json) uses the `claude` CLI with tools off.
+When no agent is listening, the pet answers chat itself through the manunamz model switch, the same one as `@manunamz/kit/models` (and the kit itself, when it's installed). Settings → "When no agent is connected, chat with" picks the engine, or turns chat off; left on Default it follows `MODEL_ENGINE`, else Claude Code:
+
+| engine | uses | needs |
+|---|---|---|
+| `claude-code` (default) | your `claude` login, as a plain question and answer: no tools, settings, hooks or MCP | Claude Code installed and signed in |
+| `anthropic` | the Claude API | `ANTHROPIC_API_KEY` |
+| `openai` | the OpenAI API | `OPENAI_API_KEY` |
+| `local` | Ollama, LM Studio, llama.cpp or any OpenAI-compatible server | `MODEL_BASE_URL` (Ollama's by default) |
+| `fake` | no model: says back what you said | nothing |
+
+`MODEL_NAME` or the Model field picks the model. `yarn demo` always uses `fake`. A `brain` in settings, any program that reads a prompt on stdin and prints a reply, wins over all of these; [examples/brain-claude.json](examples/brain-claude.json) is one.
 
 ## Settings
 
-Right-click → Settings…, or type `settings`, opens the settings window. It writes `config.json`, which also reloads when saved by hand; the window's last button opens it, for what the window doesn't cover (web searches, script filters, voices, the chat brain). It sits with the token and the pet's save in `~/Library/Application Support/deskpet` or `~/.config/deskpet`.
+Right-click → Settings…, or type `settings`, opens the settings window. It writes `config.json`, which also reloads when saved by hand; the window's last button opens it, for what the window doesn't cover (web searches, script filters, voices, the chat brain). "Start … over" there resets the pet you're looking at; the others keep their saves. It all sits with the token and the pets' saves in `~/Library/Application Support/deskpet` or `~/.config/deskpet`.
 
 | Key | Default | |
 |---|---|---|
@@ -121,6 +152,8 @@ Right-click → Settings…, or type `settings`, opens the settings window. It w
 | `brain` | `null` | `{ "command": [...], "timeoutSeconds": 45 }` |
 | `searches`, `fallbackSearch` | | `{q}` is replaced by the query |
 | `alfred` | `true` | use what is installed in Alfred |
+| `theme` | `"system"` | `system`, `light` or `dark` |
+| `modelEngine`, `modelName` | `null`, `null` | who answers chat when no agent is connected; see Agents. `"off"` turns it off |
 | `scriptFilters` | `[]` | `{ "keyword", "title", "command": [...], "run": "open" \| "copy" \| "say" \| [cmd] }` |
 
 ## Linux
@@ -131,7 +164,12 @@ Right-click → Settings…, or type `settings`, opens the settings window. It w
 
 ## Development
 
-    npm run check && npm test
-    npm run dist          # dmg, or AppImage and deb
+    yarn check && yarn test
+    yarn test:e2e         # drives the built app in hidden windows
+    yarn dist             # dmg, or AppImage and deb
 
 `src/shared/rig.ts` is the skeleton and animations, `src/main/life.ts` the needs and growth, `src/main/server.ts` the API, `src/renderer/pet.ts` the drawing.
+
+## License
+
+MIT ([LICENSE](LICENSE)), except `vendor/wisp/`: the Wisp character, which appears in the demo as a ghost-flame, is © manunamz, all rights reserved, and is not covered by this project's license. That folder is not in this repository; builds without it have no ghost, and anyone who picked it gets Rivet.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { adopt } from '../src/main/config.ts';
+import { adopt, Store } from '../src/main/config.ts';
 
 test('the old pets come along once, and are not overwritten after', () => {
   const from = mkdtempSync(join(tmpdir(), 'old-')), to = join(from, 'new');
@@ -15,4 +15,12 @@ test('the old pets come along once, and are not overwritten after', () => {
   writeFileSync(join(to, 'life.json'), 'new');
   adopt(from, to);
   assert.equal(readFileSync(join(to, 'life.json'), 'utf8'), 'new');
+});
+
+test('without the wisp there is no ghost, and whoever picked it gets Rivet', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'ghost-'));
+  writeFileSync(join(dir, 'config.json'), JSON.stringify({ character: 'ghost' }));
+  const { config, error } = new Store(dir).loadConfig();
+  assert.equal(error, undefined);
+  assert.equal(config.character, 'robot');
 });

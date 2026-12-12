@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { isCharacter, type CharacterId } from '../shared/characters.ts';
+import type { Engine } from './models.ts';
 
 export interface ScriptFilter { keyword: string; title?: string; command: string[]; run?: 'open' | 'copy' | 'say' | string[] }
 
@@ -37,6 +38,11 @@ export interface Config {
   alfred: boolean;
   /** React to Claude Code sessions, if their hooks are installed. */
   claude: boolean;
+  theme: 'system' | 'light' | 'dark';
+  /** Who answers chat when no agent is connected: null follows MODEL_ENGINE, else Claude Code. A `brain` wins over both. */
+  modelEngine: Engine | 'off' | null;
+  /** Null follows MODEL_NAME, else the engine's usual model. */
+  modelName: string | null;
 }
 
 export const DEFAULTS: Config = {
@@ -66,7 +72,14 @@ export const DEFAULTS: Config = {
   scriptFilters: [],
   alfred: true,
   claude: true,
+  theme: 'system',
+  modelEngine: null,
+  modelName: null,
 };
+
+/** `DEMO=1` runs Deskpet with no models at all: chat gets the fake engine, and no brain, voices or listening. */
+export const DEMO = process.env.DEMO === '1';
+const demo = (c: Config): Config => (DEMO ? { ...c, brain: null, voice: false, naturalVoices: false, listen: false } : c);
 
 export function homeDir(): string {
   if (process.env.DESKPET_HOME) return process.env.DESKPET_HOME;
@@ -103,12 +116,14 @@ export class Store {
   /** A missing file gets the defaults written out; a broken one is reported and left alone. */
   loadConfig(): { config: Config; error?: string } {
     const path = this.path('config.json');
-    if (!existsSync(path)) { this.write('config.json', DEFAULTS); return { config: { ...DEFAULTS } }; }
+    if (!existsSync(path)) { this.write('config.json', DEFAULTS); return { config: demo({ ...DEFAULTS }) }; }
     try {
       const user = JSON.parse(readFileSync(path, 'utf8')) as Partial<Config>;
+      // The ghost is only on the author's machine; anyone else who picked it gets Rivet.
+      if (user.character === 'ghost' && !isCharacter('ghost')) user.character = 'robot';
       if (user.character !== undefined && !isCharacter(user.character)) throw new Error(`there is no character called ${user.character}`);
       // Sound has to be turned on on purpose; nothing but a plain true counts.
-      return { config: { ...DEFAULTS, ...user, voice: user.voice === true, listen: user.listen === true } };
+      return { config: demo({ ...DEFAULTS, ...user, voice: user.voice === true, listen: user.listen === true }) };
     } catch (e) { return { config: { ...DEFAULTS }, error: (e as Error).message }; }
   }
   token(): string {

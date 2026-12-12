@@ -17,10 +17,12 @@
     <label class="row"><span>Character</span><select id="character"></select></label>
     <label class="row"><span>Wander about<small>Walks around the desktop on its own</small></span><input type="checkbox" id="wander"></label>
     <label class="row"><span>Menu bar icon<small>Stays there even when the pet is tucked away</small></span><input type="checkbox" id="menuBar"></label>
+    <label class="row"><span>Theme</span><select id="theme"><option value="system">Same as the system</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
     <label class="row" id="rampageRow"><span>Allow rampages<small id="rampageNote"></small></span><input type="checkbox" id="rampage"></label>
   </section>
   <section>
     <h2>Sound</h2>
+    <p class="where" id="demoNote" hidden>This is a demo run (DEMO=1), so voices and listening stay off.</p>
     <label class="row"><span>Speak aloud</span><input type="checkbox" id="voice"></label>
     <label class="row"><span>Natural voices<small id="naturalNote"></small></span><input type="checkbox" id="naturalVoices"></label>
     <label class="row"><span>Listen through the microphone<small id="listenNote"></small></span><input type="checkbox" id="listen"></label>
@@ -34,11 +36,13 @@
   </section>
   <section>
     <h2>Agents</h2>
+    <label class="row"><span>When no agent is connected, chat with<small id="modelNote"></small></span><select id="modelEngine"></select></label>
+    <label class="row" id="modelNameRow"><span>Model<small>Blank for the usual one</small></span><input type="text" id="modelName" spellcheck="false"></label>
     <div class="row"><span>When an agent asks to open or run something</span>
       <div class="choice" id="agentRun"><button value="ask">Ask me</button><button value="allow">Allow</button><button value="deny">Refuse</button></div>
     </div>
   </section>
-  <footer><button id="file">Open the settings file…</button><small>Web searches, script filters, voices and the chat brain are set there.</small></footer>
+  <footer><button id="startOver"></button><button id="file">Open the settings file…</button><small>Web searches, script filters, voices and the chat brain are set there.</small></footer>
 </main>
 <script src="settings.js"></script>
 </body>

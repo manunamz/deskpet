@@ -1,14 +1,15 @@
-import { app, BrowserWindow, clipboard, globalShortcut, ipcMain, Menu, nativeImage, nativeTheme, screen, session, systemPreferences, shell, Tray, type MenuItemConstructorOptions, type Rectangle } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, nativeTheme, screen, session, systemPreferences, shell, Tray, type MenuItemConstructorOptions, type Rectangle } from 'electron';
 import { spawn } from 'node:child_process';
 import { existsSync, realpathSync, watchFile } from 'node:fs';
 import { homedir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { Alfred } from './alfred/alfred.ts';
 import { Body, PET, WIN } from './body.ts';
-import { buildPrompt, runBrain, type Turn } from './brain.ts';
+import { buildPrompt, instructions, runBrain, transcript, type Turn } from './brain.ts';
+import { ask, ENGINES, pick } from './models.ts';
 import { Bus } from './bus.ts';
-import { adopt, DEFAULTS, homeDir, oldHomeDir, Store, type Config } from './config.ts';
-import { advance, bulk, care, mood, newLife, RAMPAGE, stage, type CareAction, type Life, type Mood } from './life.ts';
+import { adopt, DEFAULTS, DEMO, homeDir, oldHomeDir, Store, type Config } from './config.ts';
+import { advance, bulk, care, LIFE_VERSION, mood, newLife, RAMPAGE, stage, type CareAction, type Life, type Mood } from './life.ts';
 import { hasAlfred, Launcher, SYSTEM, type Action, type Result } from './launcher/launcher.ts';
 import { run } from './launcher/sources.ts';
 import { Api, type Host, type Status } from './server.ts';
@@ -42,11 +43,12 @@ async function start(): Promise<void> {
   if (!process.env.DESKPET_HOME) adopt(oldHomeDir(), homeDir());
   const store = new Store(homeDir());
   let { config, error: configError } = store.loadConfig();
+  nativeTheme.themeSource = config.theme;
   // Each character lives its own life; the one you are not looking at counts as away.
   const lifeFile = (id: CharacterId) => (id === 'sprig' ? 'life.json' : `life-${id}.json`);
   const loadLife = (id: CharacterId): Life => {
     const t = Date.now();
-    const l: Life = { ...newLife(t), ...store.read<Life>(lifeFile(id)) };
+    const l: Life = { ...newLife(t), ...store.read<Life>(lifeFile(id)), version: LIFE_VERSION };
     advance(l, t, { away: true, temper: !!characterOf(id).temper });
     return l;
   };
@@ -502,14 +504,17 @@ async function start(): Promise<void> {
       thinking = setTimeout(() => { setStatus('idle'); petSay('Nobody answered. My agent may have wandered off.', { emotion: 'worried' }); }, 120_000);
       return;
     }
-    if (!config.brain) {
-      petSay(`No agent is connected, so ${characterOf(who).disconnected}. Set "brain" in settings, or connect one over MCP.`, { emotion: 'worried' });
+    const model = pick(config.modelEngine, config.modelName, process.env, DEMO);
+    if (!config.brain && !model) {
+      petSay(`No agent is connected, so ${characterOf(who).disconnected}. Pick a model in Settings, or connect an agent.`, { emotion: 'worried' });
       return;
     }
     setStatus('thinking');
-    const asked = who;
+    const asked = who, c = characterOf(who);
     try {
-      const raw = await runBrain(config.brain.command, buildPrompt(characterOf(who), about(), history), homeDir(), config.brain.timeoutSeconds * 1000);
+      const raw = config.brain
+        ? await runBrain(config.brain.command, buildPrompt(c, about(), history), homeDir(), config.brain.timeoutSeconds * 1000)
+        : await ask(model!.engine, model!.model, { system: instructions(c, about()), prompt: transcript(c, history), timeoutMs: 90_000 });
       if (who !== asked) return;
       const d = parseDirections(raw);
       remember('pet', d.text);
@@ -672,7 +677,8 @@ async function start(): Promise<void> {
   function setConfig(patch: Partial<Config>): void {
     // A file that failed to parse is the user's to fix; do not overwrite it.
     config = { ...config, ...patch };
-    if (!configError) store.write('config.json', config);
+    // A demo has its models switched off for the run only; that is not saved over your choices.
+    if (!configError && !DEMO) store.write('config.json', config);
     tellSettings();
   }
   const bindHotkey = () => {
@@ -697,6 +703,7 @@ async function start(): Promise<void> {
     if (!config.listen && listening) tell('mic', 'cancel');
     if (!config.voice) quiet();
     if (config.menuBar !== was.menuBar) noticed();
+    nativeTheme.themeSource = config.theme;
     tellSettings();
   }
   watchFile(store.path('config.json'), { interval: 2000 }, () => {
@@ -717,7 +724,8 @@ async function start(): Promise<void> {
   const snapshot = (): Snapshot => ({
     config, error: configError ?? null, alfred: hasAlfred(), natural: natural.installed, whisper: !!ears(),
     characters: CHARACTER_IDS.map((id) => ({ id, name: characterOf(id).name, species: characterOf(id).species, temper: !!characterOf(id).temper })),
-    claude: { folder, mcp: !!folder && mcpOn(folder), hooks: !!folder && hooksOn(folder) },
+    claude: { folder: folder && folder.replace(homedir(), '~'), mcp: !!folder && mcpOn(folder), hooks: !!folder && hooksOn(folder) }, demo: DEMO,
+    model: { engines: Object.fromEntries(Object.entries(ENGINES).map(([k, e]) => [k, e.title])), picked: pick(config.modelEngine, config.modelName, process.env, DEMO), env: process.env.MODEL_ENGINE ?? null, brain: !!config.brain },
   });
   function tellSettings(): void { if (settingsWin && !settingsWin.isDestroyed()) settingsWin.webContents.send('deskpet:settings', snapshot()); }
   function openSettings(): void {
@@ -739,7 +747,8 @@ async function start(): Promise<void> {
   ipcMain.handle('deskpet:settings', snapshot);
   ipcMain.handle('deskpet:settings-set', (_e, patch: Partial<Config>) => {
     const was = config;
-    const allowed = Object.fromEntries(Object.entries(patch ?? {}).filter(([k]) => Object.hasOwn(DEFAULTS, k)));
+    const models = ['voice', 'naturalVoices', 'listen', 'brain', 'modelEngine', 'modelName'];
+    const allowed = Object.fromEntries(Object.entries(patch ?? {}).filter(([k]) => Object.hasOwn(DEFAULTS, k) && !(DEMO && models.includes(k))));
     setConfig(allowed);
     if (config.voice && !was.voice) petSay('Hello! Can you hear me?');
     if (config.listen && !was.listen && !ears()) petSay('Happy to listen, but I need Whisper first. The README says how.', { emotion: 'worried' });
@@ -751,6 +760,18 @@ async function start(): Promise<void> {
     return { snapshot: snapshot(), problem };
   });
   ipcMain.on('deskpet:settings-file', () => void shell.openPath(store.path('config.json')));
+  ipcMain.handle('deskpet:start-over', async () => {
+    const name = characterOf(who).name;
+    if (!HIDDEN) {
+      const { response } = await dialog.showMessageBox(settingsWin!, { type: 'warning', message: `Start ${name} over?`, detail: `${name} goes back to being new, and forgets how big it grew. The other pets keep theirs.`, buttons: ['Cancel', 'Start over'], defaultId: 0, cancelId: 0 });
+      if (response !== 1) return false;
+    }
+    life = newLife(Date.now());
+    save();
+    tick();
+    petSay('Hello! I feel brand new.');
+    return true;
+  });
 
   // --- Agents ---
 

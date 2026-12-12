@@ -4,18 +4,20 @@
   "description": "A desktop pet that is also a launcher, with endpoints for an agent to puppet it",
   "type": "module",
   "main": "dist/main.cjs",
-  "bin": {
-    "deskpet": "bin/deskpet.mjs"
-  },
+  "bin": "bin/deskpet.mjs",
   "author": "manunamz",
   "license": "MIT",
   "private": true,
   "scripts": {
     "build": "node scripts/build.mjs",
-    "start": "npm run build && node scripts/start.mjs",
+    "dev": "yarn build && node scripts/start.mjs",
+    "start": "yarn dev",
+    "demo": "yarn build && DEMO=1 node scripts/start.mjs",
     "check": "tsc --noEmit",
     "test": "node --test \"test/*.test.ts\"",
-    "dist": "npm run build && electron-builder"
+    "test:e2e": "yarn build && node --test --test-concurrency=1 \"test/e2e/*.test.mjs\"",
+    "dist": "DESKPET_WISP=0 yarn build && electron-builder",
+    "postinstall": "node node_modules/electron/install.js"
   },
   "build": {
     "appId": "dev.manunamz.deskpet",
@@ -29,7 +31,8 @@
         "dmg"
       ],
       "extendInfo": {
-        "LSUIElement": true, "NSMicrophoneUsageDescription": "Deskpet listens only while its microphone button is lit."
+        "LSUIElement": true,
+        "NSMicrophoneUsageDescription": "Deskpet listens only while its microphone button is lit."
       }
     },
     "linux": {
@@ -48,6 +51,8 @@
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0",
     "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.0",
     "typescript": "^7.0.2"
-  }
+  },
+  "packageManager": "yarn@4.18.1"
 }

@@ -9,6 +9,9 @@ export interface Snapshot {
   natural: boolean;
   whisper: boolean;
   claude: { folder: string | null; mcp: boolean; hooks: boolean };
+  /** Running with `DEMO=1`: no models, so sound stays off. */
+  demo: boolean;
+  model: { engines: Record<string, string>; picked: { engine: string; model: string } | null; env: string | null; brain: boolean };
 }
 
 const $ = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -32,6 +35,22 @@ function show(s: Snapshot): void {
   const field = (id: string, v: string) => { const el = $<HTMLInputElement>(id); if (document.activeElement !== el) el.value = v; };
   field('#hotkeys', c.hotkeys.join(', '));
   field('#listenHotkey', c.listenHotkey);
+  for (const k of ['voice', 'naturalVoices', 'listen'] as const) $<HTMLInputElement>(`#${k}`).disabled = s.demo;
+  $('#demoNote').hidden = !s.demo;
+  $<HTMLSelectElement>('#theme').value = c.theme;
+  $('#startOver').textContent = `Start ${s.characters.find((k) => k.id === c.character)?.name ?? 'over'} over…`;
+  const m = s.model, engine = $<HTMLSelectElement>('#modelEngine');
+  engine.replaceChildren(
+    new Option(`Default: ${m.engines[m.env ?? ''] ?? m.engines['claude-code']}${m.env ? ' (MODEL_ENGINE)' : ''}`, ''),
+    ...Object.entries(m.engines).map(([k, t]) => new Option(t, k)), new Option('Nobody: chat is off', 'off'));
+  engine.value = c.modelEngine ?? '';
+  engine.disabled = s.demo || m.brain;
+  $<HTMLInputElement>('#modelName').disabled = s.demo || m.brain || c.modelEngine === 'off';
+  $<HTMLInputElement>('#modelName').placeholder = m.picked?.model ?? '';
+  field('#modelName', c.modelName ?? '');
+  $('#modelNote').textContent = m.brain ? 'Your "brain" program answers; remove it from the settings file to choose here'
+    : s.demo ? 'This is a demo run, so no model is called'
+    : m.picked ? `Optional. Everything else works without it. Now: ${m.engines[m.picked.engine]}, ${m.picked.model}` : 'Off. Everything else works without it';
   const web = $<HTMLSelectElement>('#fallbackSearch');
   web.replaceChildren(...Object.entries(c.searches).map(([k, e]) => new Option(e.name, k)));
   web.value = c.fallbackSearch;
@@ -45,6 +64,9 @@ function show(s: Snapshot): void {
 const set = async (patch: Partial<Config>) => show(await window.deskpet.invoke('settings-set', patch));
 
 $<HTMLSelectElement>('#character').onchange = (e) => void set({ character: (e.target as HTMLSelectElement).value as Config['character'] });
+$<HTMLSelectElement>('#modelEngine').onchange = (e) => { const v = (e.target as HTMLSelectElement).value; void set({ modelEngine: (v || null) as Config['modelEngine'], modelName: null }); };
+$<HTMLSelectElement>('#theme').onchange = (e) => void set({ theme: (e.target as HTMLSelectElement).value as Config['theme'] });
+$('#startOver').onclick = () => void window.deskpet.invoke('start-over');
 $<HTMLSelectElement>('#fallbackSearch').onchange = (e) => void set({ fallbackSearch: (e.target as HTMLSelectElement).value });
 for (const k of SWITCHES) $<HTMLInputElement>(`#${k}`).onchange = (e) => void set({ [k]: (e.target as HTMLInputElement).checked });
 for (const b of document.querySelectorAll<HTMLButtonElement>('#agentRun button')) b.onclick = () => void set({ agentRun: b.value as Config['agentRun'] });
@@ -56,6 +78,7 @@ const keys = (id: string, read: (v: string) => Partial<Config>) => {
   el.onkeydown = (e) => { if (e.key === 'Enter') el.blur(); if (e.key === 'Escape') { el.blur(); show(now); } };
 };
 keys('#hotkeys', (v) => ({ hotkeys: v.split(',').map((k) => k.trim()).filter(Boolean) }));
+keys('#modelName', (v) => ({ modelName: v.trim() || null }));
 keys('#listenHotkey', (v) => (v.trim() ? { listenHotkey: v.trim() } : {}));
 
 for (const what of ['mcp', 'hooks'] as const) {

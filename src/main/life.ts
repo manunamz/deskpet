@@ -1,6 +1,10 @@
 // Needs, mood and growth. Pure: time is passed in, so it can be tested and caught up after a restart.
 
+/** Saves are merged over a new life, so an old one keeps working; this is for the day that is not enough. */
+export const LIFE_VERSION = 1;
+
 export interface Life {
+  version: number;
   water: number;
   energy: number;
   joy: number;
@@ -31,7 +35,7 @@ export const RAMPAGE = 55;
 const clamp = (n: number) => Math.max(FLOOR, Math.min(100, n));
 
 export function newLife(now: number): Life {
-  return { water: 80, energy: 80, joy: 80, growth: 0, heat: 0, asleep: false, bornAt: now, updatedAt: now, lastCare: {} };
+  return { version: LIFE_VERSION, water: 80, energy: 80, joy: 80, growth: 0, heat: 0, asleep: false, bornAt: now, updatedAt: now, lastCare: {} };
 }
 
 export function advance(l: Life, now: number, o: { away?: boolean; temper?: boolean } = {}): void {

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- A pet sitting on top of a window on your desktop. -->
+  <g stroke="#22333b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="5" y="33" width="54" height="26" rx="5" fill="#fffaf0"/>
+    <path d="M5 40.5h54" fill="none"/>
+    <path d="M46 31c8 1 11-6 8-11" fill="none" stroke-width="5.6"/>
+    <path d="M46 31c8 1 11-6 8-11" fill="none" stroke="#f0a95a" stroke-width="2.4"/>
+    <path d="M16 19 15 6l9 7z" fill="#f0a95a"/>
+    <path d="M48 19 49 6l-9 7z" fill="#f0a95a"/>
+    <path d="M32 9c11 0 17 8 17 15s-4 10-17 10-17-3-17-10S21 9 32 9z" fill="#f0a95a"/>
+    <ellipse cx="27" cy="34" rx="3.6" ry="2.6" fill="#f0a95a"/>
+    <ellipse cx="37" cy="34" rx="3.6" ry="2.6" fill="#f0a95a"/>
+  </g>
+  <circle cx="10" cy="37" r="1.4" fill="#ef6f5c"/>
+  <circle cx="14.2" cy="37" r="1.4" fill="#f2c14e"/>
+  <circle cx="18.4" cy="37" r="1.4" fill="#7cb46b"/>
+  <path d="M17.5 14.5 17 9.5l4 3.2z" fill="#f7c9a8"/>
+  <path d="M46.5 14.5 47 9.5l-4 3.2z" fill="#f7c9a8"/>
+  <g fill="#10203a">
+    <ellipse cx="26" cy="21" rx="2.4" ry="3"/>
+    <ellipse cx="38" cy="21" rx="2.4" ry="3"/>
+  </g>
+  <g fill="#fff">
+    <circle cx="26.9" cy="19.9" r=".9"/>
+    <circle cx="38.9" cy="19.9" r=".9"/>
+  </g>
+  <path d="M29 25.5q3 3 6 0" fill="none" stroke="#10203a" stroke-width="1.8" stroke-linecap="round"/>
+</svg>
